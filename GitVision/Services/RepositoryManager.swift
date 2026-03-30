@@ -46,7 +46,7 @@ class RepositoryManager: ObservableObject {
         }
 
         // Create repository model
-        var repo = Repository(path: path)
+        let repo = Repository(path: path)
 
         // Load initial data
         async let branches = gitService.getBranches(in: path)
@@ -96,20 +96,14 @@ class RepositoryManager: ObservableObject {
             let remotes = try await gitService.getRemotes(in: repository.path)
             let stashes = try await gitService.getStashes(in: repository.path)
 
-            // Update repository
-            if let index = repositories.firstIndex(where: { $0.id == repository.id }) {
-                repositories[index].branches = branches
-                repositories[index].commits = commits
-                repositories[index].remotes = remotes
-                repositories[index].stashes = stashes
-                repositories[index].workingTreeStatus = status
-                repositories[index].currentBranch = branches.first { $0.isCurrent }
-            }
-
-            // Update active repository if needed
-            if activeRepository?.id == repository.id {
-                activeRepository = repositories.first { $0.id == repository.id }
-            }
+            // Update repository properties directly
+            // Since Repository is a class shared with view models, changes are automatically visible
+            repository.branches = branches
+            repository.commits = commits
+            repository.remotes = remotes
+            repository.stashes = stashes
+            repository.workingTreeStatus = status
+            repository.currentBranch = branches.first { $0.isCurrent }
         } catch {
             print("Error refreshing repository: \(error)")
         }

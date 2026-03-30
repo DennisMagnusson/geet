@@ -260,8 +260,8 @@ actor GitService {
                 }
             }
 
-            // Unstaged changes (work tree status)
-            if workTreeStatus != " " {
+            // Unstaged changes (work tree status) - but NOT for untracked files
+            if workTreeStatus != " " && workTreeStatus != "?" {
                 if let status = FileStatus(rawValue: workTreeStatus) {
                     unstaged.append(FileChange(path: path, status: status))
                 }

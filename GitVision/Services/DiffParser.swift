@@ -105,8 +105,11 @@ struct DiffParser {
         let newCount = match.range(at: 4).location != NSNotFound ?
             Int(line[Range(match.range(at: 4), in: line)!]) ?? 1 : 1
 
+        // Find the second "@" (closing marker) and get text after it
+        // Safe extraction of header text after "@@ ... @@"
         let headerEnd = line.lastIndex(of: "@") ?? line.endIndex
-        let header = String(line[line.index(headerEnd, offsetBy: 2)...]).trimmingCharacters(in: .whitespaces)
+        let safeHeaderStart = line.index(headerEnd, offsetBy: 2, limitedBy: line.endIndex) ?? line.endIndex
+        let header = String(line[safeHeaderStart...]).trimmingCharacters(in: .whitespaces)
 
         return DiffHunkBuilder(
             oldStart: oldStart,

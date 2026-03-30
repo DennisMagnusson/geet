@@ -30,7 +30,7 @@ struct RightPanelView: View {
                         FileListView(
                             files: commit.changedFiles,
                             onFileSelect: { file in
-                                Task { await viewModel.selectFile(file) }
+                                Task { await viewModel.selectFile(file, commitSHA: commit.sha) }
                             }
                         )
                     } else if let stash = viewModel.selectedStash {
@@ -42,7 +42,7 @@ struct RightPanelView: View {
                         FileListView(
                             files: stash.changedFiles,
                             onFileSelect: { file in
-                                Task { await viewModel.selectFile(file) }
+                                Task { await viewModel.selectFile(file, commitSHA: stash.sha) }
                             }
                         )
                     } else {

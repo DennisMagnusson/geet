@@ -96,11 +96,8 @@ struct StagedFileItemView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .contentShape(Rectangle())
-        .onTapGesture(count: 2) {
+        .onTapGesture {
             onFileSelect()
-        }
-        .onTapGesture(count: 1) {
-            onUnstage()
         }
     }
 }

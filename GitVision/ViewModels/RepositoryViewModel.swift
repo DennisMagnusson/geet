@@ -6,7 +6,7 @@ import Combine
 @MainActor
 class RepositoryViewModel: ObservableObject {
     /// The repository this view model manages
-    @Published var repository: Repository
+    var repository: Repository
 
     /// Selected branch (if any)
     @Published var selectedBranch: Branch?
@@ -88,13 +88,17 @@ class RepositoryViewModel: ObservableObject {
     }
 
     /// Select a file to view diff
-    func selectFile(_ file: FileChange, staged: Bool = false) async {
+    func selectFile(_ file: FileChange, staged: Bool = false, commitSHA: String? = nil) async {
         selectedFile = file
         showingDiff = true
 
         do {
             if file.status == .untracked {
                 currentDiff = nil
+            } else if let sha = commitSHA {
+                // Get diff for commit
+                let diffs = try await gitService.getCommitDiff(for: sha, in: repository.path)
+                currentDiff = diffs.first { $0.filePath == file.path || $0.oldPath == file.path || $0.newPath == file.path }
             } else if staged {
                 currentDiff = try await gitService.getStagedDiff(for: file.path, in: repository.path)
             } else {
