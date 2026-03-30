@@ -92,7 +92,9 @@ struct SideBySideDiffView: View {
     let diff: DiffResult
 
     var body: some View {
-        ScrollView(.horizontal) {
+        GeometryReader { geometry in
+            let halfWidth = geometry.size.width / 2
+
             HStack(alignment: .top, spacing: 0) {
                 // Left side (old content - deletions)
                 VStack(alignment: .leading, spacing: 0) {
@@ -100,7 +102,7 @@ struct SideBySideDiffView: View {
                         SideBySideHunkView(hunk: hunk, side: .old)
                     }
                 }
-                .frame(minWidth: 350)
+                .frame(minWidth: halfWidth, maxWidth: halfWidth)
 
                 Divider()
 
@@ -110,7 +112,7 @@ struct SideBySideDiffView: View {
                         SideBySideHunkView(hunk: hunk, side: .new)
                     }
                 }
-                .frame(minWidth: 350)
+                .frame(minWidth: halfWidth, maxWidth: halfWidth)
             }
             .padding(.horizontal, 8)
         }

@@ -1,7 +1,8 @@
 import Foundation
 
 /// Represents a Git repository
-struct Repository: Identifiable, Equatable {
+@Observable
+class Repository: Identifiable, Equatable {
     let id: UUID
     let path: URL
     let name: String
