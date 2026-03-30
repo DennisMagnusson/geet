@@ -1,0 +1,146 @@
+import SwiftUI
+
+/// Right panel showing files and commit area
+struct RightPanelView: View {
+    @ObservedObject var viewModel: RepositoryViewModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Panel header
+            HStack {
+                Text(panelTitle)
+                    .font(.system(size: 12, weight: .medium))
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color(nsColor: .controlBackgroundColor))
+
+            Divider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    // Show commit/stash metadata when selected
+                    if let commit = viewModel.selectedCommit {
+                        CommitMetadataView(commit: commit)
+                            .padding(12)
+
+                        Divider()
+
+                        FileListView(
+                            files: commit.changedFiles,
+                            onFileSelect: { file in
+                                Task { await viewModel.selectFile(file) }
+                            }
+                        )
+                    } else if let stash = viewModel.selectedStash {
+                        StashMetadataView(stash: stash)
+                            .padding(12)
+
+                        Divider()
+
+                        FileListView(
+                            files: stash.changedFiles,
+                            onFileSelect: { file in
+                                Task { await viewModel.selectFile(file) }
+                            }
+                        )
+                    } else {
+                        // Working tree files
+                        WorkingTreeSection(viewModel: viewModel)
+
+                        Divider()
+
+                        // Commit box
+                        CommitBoxView(
+                            commitMessage: $viewModel.commitMessage,
+                            onCommit: {
+                                Task { await viewModel.commit() }
+                            },
+                            hasStagedFiles: !(viewModel.repository.workingTreeStatus?.stagedFiles.isEmpty ?? true)
+                        )
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(nsColor: .controlBackgroundColor))
+    }
+
+    private var panelTitle: String {
+        if viewModel.selectedCommit != nil {
+            return "Commit"
+        } else if viewModel.selectedStash != nil {
+            return "Stash"
+        } else {
+            return "Changes"
+        }
+    }
+}
+
+/// Section for working tree (staged/unstaged files)
+struct WorkingTreeSection: View {
+    @ObservedObject var viewModel: RepositoryViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Unstaged files
+            if let status = viewModel.repository.workingTreeStatus {
+                UnstagedFilesView(
+                    files: status.unstagedFiles + status.untrackedFiles,
+                    onStage: { file in
+                        Task { await viewModel.stageFile(file) }
+                    },
+                    onStageAll: {
+                        Task { await viewModel.stageFiles(status.unstagedFiles + status.untrackedFiles) }
+                    }
+                )
+
+                Divider()
+
+                // Staged files
+                StagedFilesView(
+                    files: status.stagedFiles,
+                    onUnstage: { file in
+                        Task { await viewModel.unstageFile(file) }
+                    },
+                    onUnstageAll: {
+                        Task { await viewModel.unstageAllFiles() }
+                    }
+                )
+            }
+        }
+    }
+}
+
+/// Stash metadata view
+struct StashMetadataView: View {
+    let stash: Stash
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // Stash index
+            HStack {
+                Text("stash@{\(stash.index)}")
+                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .foregroundColor(.accentColor)
+
+                Spacer()
+            }
+
+            // Stash message
+            Text(stash.displayMessage)
+                .font(.system(size: 13))
+                .lineLimit(3)
+
+            // SHA
+            HStack {
+                Text(stash.shortSHA)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundColor(.secondary)
+
+                Spacer()
+            }
+        }
+    }
+}

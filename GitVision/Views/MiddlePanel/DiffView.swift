@@ -1,0 +1,210 @@
+import SwiftUI
+
+/// Side-by-side diff view for a file
+struct DiffView: View {
+    let diff: DiffResult?
+    let file: FileChange?
+    let isLoading: Bool
+
+    @State private var viewMode: DiffViewMode = .sideBySide
+
+    var body: some View {
+        Group {
+            if isLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let file = file {
+                if file.status == .untracked {
+                    // Untracked file view
+                    UntrackedFileView(file: file)
+                } else if let diff = diff {
+                    if diff.isBinary {
+                        // Binary file view
+                        BinaryFileView(file: file)
+                    } else {
+                        // Diff content
+                        DiffContentView(diff: diff)
+                    }
+                } else {
+                    // No diff available
+                    NoDiffView()
+                }
+            } else {
+                NoDiffView()
+            }
+        }
+    }
+}
+
+/// Content view for diff with lines
+struct DiffContentView: View {
+    let diff: DiffResult
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(diff.hunks) { hunk in
+                    DiffHunkView(hunk: hunk)
+                }
+            }
+        }
+    }
+}
+
+/// Single hunk in a diff
+struct DiffHunkView: View {
+    let hunk: DiffHunk
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Hunk header
+            Text(hunk.header)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(.secondary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.gray.opacity(0.2))
+
+            // Hunk lines
+            ForEach(hunk.lines) { line in
+                DiffLineView(line: line)
+            }
+        }
+    }
+}
+
+/// Single line in a diff
+struct DiffLineView: View {
+    let line: DiffLine
+
+    var body: some View {
+        HStack(spacing: 0) {
+            // Old line number
+            if let oldNum = line.oldLineNumber {
+                Text("\(oldNum)")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundColor(.secondary)
+                    .frame(width: 40, alignment: .trailing)
+            } else {
+                Text("")
+                    .frame(width: 40)
+            }
+
+            // New line number
+            if let newNum = line.newLineNumber {
+                Text("\(newNum)")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundColor(.secondary)
+                    .frame(width: 40, alignment: .trailing)
+            } else {
+                Text("")
+                    .frame(width: 40)
+            }
+
+            // Line type indicator
+            Text(line.type.prefix)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(lineColor)
+                .frame(width: 12)
+
+            // Line content
+            Text(line.content)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 1)
+        .background(lineBackgroundColor)
+    }
+
+    private var lineColor: Color {
+        switch line.type {
+        case .addition: return .green
+        case .deletion: return .red
+        case .context: return .secondary
+        case .header: return .blue
+        }
+    }
+
+    private var lineBackgroundColor: Color {
+        switch line.type {
+        case .addition: return Color.green.opacity(0.15)
+        case .deletion: return Color.red.opacity(0.15)
+        case .context: return Color.clear
+        case .header: return Color.gray.opacity(0.2)
+        }
+    }
+}
+
+/// View for untracked files
+struct UntrackedFileView: View {
+    let file: FileChange
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "questionmark.circle")
+                .font(.system(size: 48))
+                .foregroundColor(.secondary)
+
+            Text("Untracked File")
+                .font(.headline)
+
+            Text(file.path)
+                .font(.system(size: 13, design: .monospaced))
+                .foregroundColor(.secondary)
+
+            Text("This file is not tracked by Git. Stage it to include it in the next commit.")
+                .font(.system(size: 12))
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 40)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// View for binary files
+struct BinaryFileView: View {
+    let file: FileChange
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "doc.fill")
+                .font(.system(size: 48))
+                .foregroundColor(.secondary)
+
+            Text("Binary File")
+                .font(.headline)
+
+            Text(file.path)
+                .font(.system(size: 13, design: .monospaced))
+                .foregroundColor(.secondary)
+
+            Text("This is a binary file and cannot be displayed.")
+                .font(.system(size: 12))
+                .foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// View when no diff is available
+struct NoDiffView: View {
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "doc.text")
+                .font(.system(size: 48))
+                .foregroundColor(.secondary)
+
+            Text("No Changes")
+                .font(.headline)
+
+            Text("Select a file to view its diff")
+                .font(.system(size: 12))
+                .foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
