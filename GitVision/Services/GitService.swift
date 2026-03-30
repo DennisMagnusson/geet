@@ -251,7 +251,7 @@ actor GitService {
 
             let indexStatus = String(line[line.startIndex])
             let workTreeStatus = String(line[line.index(after: line.startIndex)])
-            let path = String(line.dropFirst(3))
+            let path = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
 
             // Staged changes (index status)
             if indexStatus != " " && indexStatus != "?" {
