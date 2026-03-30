@@ -240,40 +240,61 @@ actor GitService {
     // MARK: - Working Tree Operations
 
     /// Get working tree status
+    /// Uses --porcelain=v2 for reliable field-based parsing (not character-position parsing)
     func getStatus(in repository: URL) async throws -> WorkingTreeStatus {
-        let output = try await commandRunner.run(arguments: ["status", "--porcelain=v1"], in: repository)
+        let output = try await commandRunner.run(arguments: ["status", "--porcelain=v2"], in: repository)
 
         var staged: [FileChange] = []
         var unstaged: [FileChange] = []
+        var untrackedFiles: [FileChange] = []
 
         for line in output.components(separatedBy: .newlines) {
-            guard line.count >= 3 else { continue }
+            guard !line.isEmpty else { continue }
 
-            let indexStatus = String(line[line.startIndex])
-            let workTreeStatus = String(line[line.index(after: line.startIndex)])
-            let path = String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)
+            // v2 format is field-based, not character-position based:
+            // Changed entry: "1 .M N... 100644 100644 100644 <sha> <sha> <path>"
+            //   - Field 1: staged info (e.g., "1" = 1 hunk, ".M" = index unchanged, worktree modified)
+            //   - Field 2: index status + worktree status (e.g., ".M", "M ", "??")
+            //   - Last field: path (may contain spaces, separated by tab)
+            // Untracked entry: "? <path>"
+            // Untracked in v2 format: "? <path>" — path may contain spaces
+            if line.hasPrefix("? ") {
+                let path = String(line.dropFirst(2))
+                untrackedFiles.append(FileChange(path: path, status: .untracked))
+                continue
+            }
 
-            // Staged changes (index status)
+            let parts = line.components(separatedBy: " ")
+
+            guard parts.count >= 3 else { continue }
+
+            let statusField = parts[1]
+
+            // For tracked files, statusField has 2 chars: e.g., ".M", "M ", "1M"
+            guard statusField.count >= 2 else { continue }
+
+            let indexStatus = String(statusField[statusField.startIndex])
+            let workTreeStatus = String(statusField[statusField.index(after: statusField.startIndex)])
+            // Path starts after the 8th field (hunk count, status, N..., 3 modes, 2 SHAs)
+            // Use parts array to skip metadata and rejoin to handle paths with spaces
+            let path = parts.dropFirst(8).joined(separator: " ")
+
+            // Staged: index status is not space and not "?"
             if indexStatus != " " && indexStatus != "?" {
                 if let status = FileStatus(rawValue: indexStatus) {
                     staged.append(FileChange(path: path, status: status))
                 }
             }
 
-            // Unstaged changes (work tree status) - but NOT for untracked files
+            // Unstaged: worktree status is not space and not "?"
             if workTreeStatus != " " && workTreeStatus != "?" {
                 if let status = FileStatus(rawValue: workTreeStatus) {
                     unstaged.append(FileChange(path: path, status: status))
                 }
             }
-
-            // Untracked files
-            if indexStatus == "?" && workTreeStatus == "?" {
-                unstaged.append(FileChange(path: path, status: .untracked))
-            }
         }
 
-        return WorkingTreeStatus(stagedFiles: staged, unstagedFiles: unstaged, untrackedFiles: [])
+        return WorkingTreeStatus(stagedFiles: staged, unstagedFiles: unstaged, untrackedFiles: untrackedFiles)
     }
 
     /// Stage files for commit
@@ -297,13 +318,13 @@ actor GitService {
 
     /// Get diff for a specific file
     func getDiff(for file: String, in repository: URL) async throws -> DiffResult {
-        let output = try await commandRunner.run(arguments: ["diff", file], in: repository)
+        let output = try await commandRunner.run(arguments: ["diff", "--", file], in: repository)
         return diffParser.parseDiff(output, filePath: file)
     }
 
     /// Get staged diff for a specific file
     func getStagedDiff(for file: String, in repository: URL) async throws -> DiffResult {
-        let output = try await commandRunner.run(arguments: ["diff", "--cached", file], in: repository)
+        let output = try await commandRunner.run(arguments: ["diff", "--cached", "--", file], in: repository)
         return diffParser.parseDiff(output, filePath: file)
     }
 
