@@ -29,20 +29,9 @@ struct GraphView: View {
     }
 
     private var maxLanes: Int {
-        // Calculate maximum lanes needed based on branch structure
-        var maxLane = 1
-        var laneAssignments: [String: Int] = [:]
-        var availableLanes: Set<Int> = [0, 1, 2, 3, 4]
-
-        for commit in viewModel.repository.commits {
-            if let lane = laneAssignments[commit.sha] {
-                // Commit already assigned
-                _ = lane
-            }
-            maxLane = max(maxLane, availableLanes.count)
-        }
-
-        return min(max(maxLane, 5), 8)
+        // Simplified: use a fixed number of lanes for the graph
+        // A full implementation would analyze branch structure
+        return 5
     }
 
     private func calculateLane(for commit: Commit, at index: Int) -> Int {

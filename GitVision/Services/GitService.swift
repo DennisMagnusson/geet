@@ -232,6 +232,11 @@ actor GitService {
         try await commandRunner.runNoOutput(arguments: args, in: repository)
     }
 
+    /// Remove a remote
+    func removeRemote(named name: String, in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["remote", "remove", name], in: repository)
+    }
+
     // MARK: - Working Tree Operations
 
     /// Get working tree status

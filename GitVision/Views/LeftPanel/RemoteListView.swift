@@ -149,7 +149,9 @@ struct RemoteItemView: View {
             Divider()
 
             Button("Remove Remote") {
-                // Remove remote logic would go here
+                Task {
+                    await RepositoryManager.shared.removeRemote(name: remote.name)
+                }
             }
         }
     }

@@ -207,6 +207,50 @@ class RepositoryManager: ObservableObject {
         }
     }
 
+    /// Create a new branch and switch to it
+    func createBranch(name: String) async {
+        guard let repo = activeRepository else { return }
+        do {
+            try await gitService.createBranch(named: name, in: repo.path)
+            await refreshRepository(repo)
+        } catch {
+            print("Create branch error: \(error)")
+        }
+    }
+
+    /// Delete a branch
+    func deleteBranch(name: String, force: Bool = false) async {
+        guard let repo = activeRepository else { return }
+        do {
+            try await gitService.deleteBranch(named: name, force: force, in: repo.path)
+            await refreshRepository(repo)
+        } catch {
+            print("Delete branch error: \(error)")
+        }
+    }
+
+    /// Drop a stash by index
+    func dropStash(at index: Int) async {
+        guard let repo = activeRepository else { return }
+        do {
+            try await gitService.dropStash(index: index, in: repo.path)
+            await refreshRepository(repo)
+        } catch {
+            print("Drop stash error: \(error)")
+        }
+    }
+
+    /// Remove a remote
+    func removeRemote(name: String) async {
+        guard let repo = activeRepository else { return }
+        do {
+            try await gitService.removeRemote(named: name, in: repo.path)
+            await refreshRepository(repo)
+        } catch {
+            print("Remove remote error: \(error)")
+        }
+    }
+
     // MARK: - Recent Repositories
 
     /// Add a repository to recent list

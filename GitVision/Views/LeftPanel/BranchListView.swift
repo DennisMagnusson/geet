@@ -110,7 +110,7 @@ struct BranchListView: View {
                 branchName: $newBranchName,
                 onCreate: {
                     Task {
-                        // Create branch logic would go here
+                        await RepositoryManager.shared.createBranch(name: newBranchName)
                         newBranchName = ""
                         showingNewBranchDialog = false
                     }
