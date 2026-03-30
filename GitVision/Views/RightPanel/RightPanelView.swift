@@ -93,6 +93,9 @@ struct WorkingTreeSection: View {
                     },
                     onStageAll: {
                         Task { await viewModel.stageFiles(status.unstagedFiles + status.untrackedFiles) }
+                    },
+                    onFileSelect: { file in
+                        Task { await viewModel.selectFile(file, staged: false) }
                     }
                 )
 
@@ -106,6 +109,9 @@ struct WorkingTreeSection: View {
                     },
                     onUnstageAll: {
                         Task { await viewModel.unstageAllFiles() }
+                    },
+                    onFileSelect: { file in
+                        Task { await viewModel.selectFile(file, staged: true) }
                     }
                 )
             }

@@ -5,6 +5,7 @@ struct UnstagedFilesView: View {
     let files: [FileChange]
     let onStage: (FileChange) -> Void
     let onStageAll: () -> Void
+    let onFileSelect: (FileChange) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -45,9 +46,11 @@ struct UnstagedFilesView: View {
                 .padding(.vertical, 16)
             } else {
                 ForEach(files) { file in
-                    UnstagedFileItemView(file: file) {
+                    UnstagedFileItemView(file: file, onStage: {
                         onStage(file)
-                    }
+                    }, onFileSelect: {
+                        onFileSelect(file)
+                    })
                 }
             }
         }
@@ -58,6 +61,7 @@ struct UnstagedFilesView: View {
 struct UnstagedFileItemView: View {
     let file: FileChange
     let onStage: () -> Void
+    let onFileSelect: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
@@ -91,7 +95,10 @@ struct UnstagedFileItemView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .contentShape(Rectangle())
-        .onTapGesture {
+        .onTapGesture(count: 2) {
+            onFileSelect()
+        }
+        .onTapGesture(count: 1) {
             onStage()
         }
     }

@@ -88,13 +88,15 @@ class RepositoryViewModel: ObservableObject {
     }
 
     /// Select a file to view diff
-    func selectFile(_ file: FileChange) async {
+    func selectFile(_ file: FileChange, staged: Bool = false) async {
         selectedFile = file
         showingDiff = true
 
         do {
             if file.status == .untracked {
                 currentDiff = nil
+            } else if staged {
+                currentDiff = try await gitService.getStagedDiff(for: file.path, in: repository.path)
             } else {
                 currentDiff = try await gitService.getDiff(for: file.path, in: repository.path)
             }
