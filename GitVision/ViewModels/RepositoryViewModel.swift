@@ -26,9 +26,6 @@ class RepositoryViewModel: ObservableObject {
     /// Loading state for stash diff
     @Published var isLoadingStashDiff: Bool = false
 
-    /// Whether the stash section in the graph is expanded
-    @Published var stashesSectionOpen: Bool = true
-
     /// For commit message editing
     @Published var showingEditMessageAlert: Bool = false
     @Published var newCommitMessage: String = ""

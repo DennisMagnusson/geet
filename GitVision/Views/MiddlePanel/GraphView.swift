@@ -47,8 +47,6 @@ struct GraphView: View {
     private let rowHeight: CGFloat = 60
     private let laneWidth: CGFloat = 20
     private let totalLanes: Int = 5
-    static let stashLane: Int = 4
-    static let stashNodeColor: Color = .orange
 
     /// Build ordered list of graph items, with working tree at the top
     private var commitItems: [CommitItem] {
@@ -67,29 +65,6 @@ struct GraphView: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                // ── Stash section ────────────────────────────────────────
-                if !viewModel.repository.stashes.isEmpty {
-                    StashSectionHeaderView(
-                        isOpen: $viewModel.stashesSectionOpen,
-                        stashCount: viewModel.repository.stashes.count
-                    )
-
-                    if viewModel.stashesSectionOpen {
-                        StashGraphSectionView(
-                            entries: viewModel.stashGraphEntries,
-                            selectedEntry: $viewModel.selectedStashEntry,
-                            onSelect: { entry in
-                                viewModel.selectedStashEntry = entry
-                                viewModel.selectedStash = entry.stash
-                                viewModel.selectedCommit = nil
-                            },
-                            onPop: { Task { await viewModel.popStash() } },
-                            onApply: { entry in Task { await viewModel.applyStash(at: entry.stash.index) } },
-                            onDrop: { entry in Task { await viewModel.dropStash(at: entry.stash.index) } }
-                        )
-                    }
-                }
-
                 // ── Commits section ───────────────────────────────────────
                 CommitSectionHeader()
 
@@ -134,97 +109,6 @@ struct GraphView: View {
         let maxLane = commits.reduce(0) { max($0, $1.lane ?? 0) }
         // Add 1 for the stash lane and some padding
         return max(3, maxLane + 2)
-    }
-}
-
-// MARK: - Stash Graph Section
-
-/// Container for the stash branch: rows + vertical chain line overlay
-struct StashGraphSectionView: View {
-    let entries: [StashGraphEntry]
-    @Binding var selectedEntry: StashGraphEntry?
-    let onSelect: (StashGraphEntry) -> Void
-    let onPop: () -> Void
-    let onApply: (StashGraphEntry) -> Void
-    let onDrop: (StashGraphEntry) -> Void
-
-    private let rowHeight: CGFloat = 60
-    private let laneWidth: CGFloat = 20
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            // Stash rows - each with vertical offset
-            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                StashRowView(
-                    entry: entry,
-                    isSelected: selectedEntry?.id == entry.id,
-                    onSelect: { onSelect(entry) },
-                    onPop: onPop,
-                    onApply: { onApply(entry) },
-                    onDrop: { onDrop(entry) }
-                )
-                .offset(y: CGFloat(index) * rowHeight)
-            }
-
-            // Overlay: dashed vertical line connecting all stash entries in lane 4
-            if entries.count > 1 {
-                let topY = rowHeight / 2
-                let bottomY = CGFloat(entries.count - 1) * rowHeight + rowHeight / 2
-                let xCenter = CGFloat(GraphView.stashLane) * laneWidth + laneWidth / 2
-
-                // Dashed vertical line
-                DashedLine(dashLength: 4, gapLength: 3, lineWidth: 2)
-                    .stroke(GraphView.stashNodeColor.opacity(0.6), lineWidth: 2)
-                    .frame(width: 2, height: bottomY - topY)
-                    .offset(x: xCenter - 1, y: topY)
-
-                // Divergence indicator: dashed arrow pointing left at bottom
-                DivergenceArrowView(
-                    lane: GraphView.stashLane,
-                    laneWidth: laneWidth,
-                    bottomRowIndex: entries.count - 1,
-                    rowHeight: rowHeight
-                )
-            }
-        }
-        .frame(height: CGFloat(entries.count) * rowHeight)
-    }
-}
-
-// MARK: - Divergence Arrow
-
-/// A short dashed horizontal line with an arrow pointing left, indicating
-/// where the stash branch diverges from the commit graph.
-struct DivergenceArrowView: View {
-    let lane: Int
-    let laneWidth: CGFloat
-    let bottomRowIndex: Int
-    let rowHeight: CGFloat
-
-    private var xCenter: CGFloat {
-        CGFloat(lane) * laneWidth + laneWidth / 2
-    }
-
-    private var yOffset: CGFloat {
-        CGFloat(bottomRowIndex) * rowHeight + rowHeight - 4
-    }
-
-    var body: some View {
-        HStack(spacing: 0) {
-            DashedLine(dashLength: 3, gapLength: 2, lineWidth: 1.5)
-                .stroke(GraphView.stashNodeColor.opacity(0.5), lineWidth: 1.5)
-                .frame(width: 28, height: 2)
-
-            // Arrow head pointing left
-            Path { path in
-                path.move(to: CGPoint(x: 0, y: 0))
-                path.addLine(to: CGPoint(x: 6, y: 4))
-                path.addLine(to: CGPoint(x: 0, y: 8))
-            }
-            .fill(GraphView.stashNodeColor.opacity(0.5))
-            .frame(width: 6, height: 8)
-        }
-        .offset(x: xCenter - 28, y: yOffset)
     }
 }
 
