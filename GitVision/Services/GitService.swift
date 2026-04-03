@@ -101,13 +101,10 @@ actor GitService {
 
     /// Get commit history across all branches
     func getCommits(in repository: URL, limit: Int = 100, skip: Int = 0) async throws -> [Commit] {
-        print("[DEBUG] GitService.getCommits: starting for \(repository.path)")
         let format = "%H|%s|%an|%ae|%aI|%P"
-        print("[DEBUG] GitService.getCommits: running git log command")
         let output = try await commandRunner.run(arguments: [
             "log", "--all", "--topo-order", "--format=\(format)", "-n", "\(limit)", "--skip", "\(skip)"
         ], in: repository)
-        print("[DEBUG] GitService.getCommits: got git log output, parsing commits")
 
         let dateFormatter = ISO8601DateFormatter()
         dateFormatter.formatOptions = [.withInternetDateTime]
@@ -137,15 +134,12 @@ actor GitService {
                 )
             }
 
-        print("[DEBUG] GitService.getCommits: parsed \(commits.count) commits, marking HEAD")
-
         // Mark the HEAD commit
         let headSHA = (try? await getHeadSHA(in: repository)) ?? ""
         for i in commits.indices {
             commits[i].isHead = (commits[i].sha == headSHA)
         }
 
-        print("[DEBUG] GitService.getCommits: completed, returning \(commits.count) commits")
         return commits
     }
 

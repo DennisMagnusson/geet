@@ -153,8 +153,8 @@ struct StashGraphSectionView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            // Stash rows
-            ForEach(entries) { entry in
+            // Stash rows - each with vertical offset
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 StashRowView(
                     entry: entry,
                     isSelected: selectedEntry?.id == entry.id,
@@ -163,6 +163,7 @@ struct StashGraphSectionView: View {
                     onApply: { onApply(entry) },
                     onDrop: { onDrop(entry) }
                 )
+                .offset(y: CGFloat(index) * rowHeight)
             }
 
             // Overlay: dashed vertical line connecting all stash entries in lane 4
@@ -267,30 +268,32 @@ struct CommitRowView: View {
         HStack(spacing: 0) {
             // Graph area
             ZStack(alignment: .leading) {
-                // Branch lines - colored vertical lines
+                // Branch lines - colored vertical lines centered on lane
                 ForEach(0..<totalLanes, id: \.self) { laneIndex in
                     if laneIndex == lane {
-                        // Colored branch line above the commit
+                        // Colored branch line centered on the lane
                         Rectangle()
                             .fill(commit.branchColor.opacity(0.7))
                             .frame(width: 2)
+                            .offset(x: CGFloat(lane) * laneWidth + laneWidth / 2 - 1)
                     }
                 }
 
-                // Commit node with branch color
+                // Commit node centered on the lane
                 CommitNodeCircle(
                     color: commit.branchColor,
                     isSelected: isSelected,
                     radius: nodeRadius
                 )
+                .offset(x: CGFloat(lane) * laneWidth + laneWidth / 2 - nodeRadius)
 
-                // HEAD indicator - integrated into graph
+                // HEAD indicator - positioned at lane
                 if commit.isHead {
                     HeadPointerView()
-                        .offset(x: CGFloat(lane) * laneWidth - 16)
+                        .offset(x: CGFloat(lane) * laneWidth + laneWidth / 2 - 10)
                 }
 
-                // Branch labels - GitKraken style
+                // Branch labels - positioned after the node
                 if !commit.branches.isEmpty {
                     BranchLabelsView(
                         branches: commit.branches,
@@ -299,7 +302,7 @@ struct CommitRowView: View {
                             branch.contains("(current)") || commit.isHead
                         }
                     )
-                    .offset(x: CGFloat(min(lane + 1, totalLanes - 1)) * laneWidth + 4)
+                    .offset(x: CGFloat(lane) * laneWidth + laneWidth + 4)
                 }
             }
             .frame(width: CGFloat(totalLanes) * laneWidth + 100)
@@ -413,26 +416,22 @@ struct CommitNodeCircle: View {
 /// GitKraken-style HEAD pointer indicator
 struct HeadPointerView: View {
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 1) {
             // Triangle pointer
-            Path { path in
-                path.move(to: CGPoint(x: 0, y: 4))
-                path.addLine(to: CGPoint(x: 6, y: 4))
-                path.addLine(to: CGPoint(x: 3, y: 10))
-                path.closeSubpath()
-            }
-            .fill(Color.accentColor)
+            Image(systemName: "arrowtriangle.up.fill")
+                .font(.system(size: 6))
+                .foregroundColor(.accentColor)
 
             // HEAD text
             Text("HEAD")
-                .font(.system(size: 8, weight: .bold))
-                .foregroundColor(.white)
+                .font(.system(size: 6, weight: .bold))
+                .foregroundColor(.accentColor)
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 2)
-        .background(Color.accentColor)
-        .cornerRadius(3)
-        .offset(y: -12) // Position above the commit node
+        .padding(.horizontal, 3)
+        .padding(.vertical, 1)
+        .background(Color.accentColor.opacity(0.15))
+        .cornerRadius(2)
+        .offset(y: -8) // Position above the commit node
     }
 }
 

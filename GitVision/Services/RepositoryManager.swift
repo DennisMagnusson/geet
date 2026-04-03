@@ -38,7 +38,6 @@ class RepositoryManager: ObservableObject {
 
     /// Open a repository at the given path
     func openRepository(at path: URL) async throws {
-        print("[DEBUG] RepositoryManager.openRepository: starting for \(path.path)")
         // Check if already open
         if repositories.contains(where: { $0.path == path }) {
             activeRepository = repositories.first { $0.path == path }
@@ -61,12 +60,10 @@ class RepositoryManager: ObservableObject {
         async let stashes = gitService.getStashes(in: path)
 
         let (allBranches, workingTreeStatus, commitHistory, remoteList, stashList) = try await (branches, status, commits, remotes, stashes)
-        print("[DEBUG] RepositoryManager.openRepository: got all data - branches: \(allBranches.count), commits: \(commitHistory.count)")
 
         repo.branches = allBranches
-        // TEMP DEBUG: Disable lane assigner to test
-        // repo.commits = laneAssigner.assignLanes(to: commitHistory, branches: allBranches)
-        repo.commits = commitHistory
+        // Assign lanes and branches to commits
+        repo.commits = laneAssigner.assignLanes(to: commitHistory, branches: allBranches)
         print("[DEBUG] RepositoryManager.openRepository: assigned \(commitHistory.count) commits")
         repo.remotes = remoteList
         repo.stashes = stashList
@@ -80,7 +77,6 @@ class RepositoryManager: ObservableObject {
 
         // Add to recent
         addToRecent(path)
-        print("[DEBUG] RepositoryManager.openRepository: completed successfully")
     }
 
     /// Close a repository
@@ -110,10 +106,8 @@ class RepositoryManager: ObservableObject {
             // Update repository properties directly
             // Since Repository is a class shared with view models, changes are automatically visible
             repository.branches = branches
-            // TEMP DEBUG: Disable lane assigner to test
-            // repository.commits = laneAssigner.assignLanes(to: commits, branches: branches)
-            repository.commits = commits
-            print("[DEBUG] RepositoryManager.refreshRepository: assigned \(commits.count) commits")
+            // Assign lanes and branches to commits
+            repository.commits = laneAssigner.assignLanes(to: commits, branches: branches)
             repository.remotes = remotes
             repository.stashes = stashes
             repository.workingTreeStatus = status
