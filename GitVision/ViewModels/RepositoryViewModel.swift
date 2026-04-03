@@ -17,6 +17,37 @@ class RepositoryViewModel: ObservableObject {
     /// Selected stash (if any)
     @Published var selectedStash: Stash?
 
+    /// Selected stash graph entry (if any) — drives stash graph row selection
+    @Published var selectedStashEntry: StashGraphEntry?
+
+    /// Raw diff text for the selected stash (git stash show -p)
+    @Published var stashDiff: String?
+
+    /// Loading state for stash diff
+    @Published var isLoadingStashDiff: Bool = false
+
+    /// Whether the stash section in the graph is expanded
+    @Published var stashesSectionOpen: Bool = true
+
+    /// For commit message editing
+    @Published var showingEditMessageAlert: Bool = false
+    @Published var newCommitMessage: String = ""
+    var editingCommit: Commit?
+
+    /// Maps repository stashes to graph entries with layout data (all use lane 4)
+    var stashGraphEntries: [StashGraphEntry] {
+        let stashes = repository.stashes
+        return stashes.enumerated().map { index, stash in
+            StashGraphEntry(
+                id: stash.id,
+                stash: stash,
+                lane: 4,
+                isNewest: index == 0,
+                isOldest: index == stashes.count - 1
+            )
+        }
+    }
+
     /// Selected file for diff view
     @Published var selectedFile: FileChange?
 
@@ -66,6 +97,7 @@ class RepositoryViewModel: ObservableObject {
     func selectCommit(_ commit: Commit) async {
         selectedCommit = commit
         selectedStash = nil
+        selectedStashEntry = nil
         showingDiff = false
 
         // Load changed files for the commit
@@ -85,6 +117,34 @@ class RepositoryViewModel: ObservableObject {
         selectedStash = stash
         selectedCommit = nil
         showingDiff = false
+        selectedStashEntry = stashGraphEntries.first { $0.stash.id == stash.id }
+
+        // Load changed files and diff for the stash
+        isLoadingStashDiff = true
+        stashDiff = nil
+        do {
+            let files = try await gitService.getStashChangedFiles(
+                stashRef: "stash@{\(stash.index)}",
+                in: repository.path
+            )
+            if repository.stashes.contains(where: { $0.id == stash.id }) {
+                var updatedStash = stash
+                updatedStash.changedFiles = files
+                // Update the stash in repository.stashes if found
+                if let idx = repository.stashes.firstIndex(where: { $0.id == stash.id }) {
+                    repository.stashes[idx] = updatedStash
+                }
+                selectedStashEntry = stashGraphEntries.first { $0.stash.id == stash.id }
+            }
+            let diffText = try await gitService.getStashDiff(
+                stashRef: "stash@{\(stash.index)}",
+                in: repository.path
+            )
+            stashDiff = diffText
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isLoadingStashDiff = false
     }
 
     /// Select a file to view diff
@@ -183,10 +243,58 @@ class RepositoryViewModel: ObservableObject {
         await refresh()
     }
 
+    /// Apply a stash by index (keeps the stash)
+    func applyStash(at index: Int) async {
+        await repositoryManager.applyStash(at: index)
+        await refresh()
+    }
+
+    /// Drop a stash by index
+    func dropStash(at index: Int) async {
+        await repositoryManager.dropStash(at: index)
+        await refresh()
+    }
+
+    /// Checkout a specific commit (detached HEAD)
+    func checkoutCommit(_ sha: String) async {
+        await repositoryManager.checkoutCommit(sha: sha)
+        await refresh()
+    }
+
+    /// Prepare to edit a commit message
+    func editCommitMessage(for commit: Commit) {
+        editingCommit = commit
+        newCommitMessage = commit.shortMessage
+        showingEditMessageAlert = true
+    }
+
+    /// Confirm and apply the commit message edit
+    func confirmEditMessage() async {
+        guard let commit = editingCommit else { return }
+        // Only allow amending the most recent commit
+        guard repository.commits.first?.id == commit.id else {
+            errorMessage = "Can only amend the most recent commit."
+            showingEditMessageAlert = false
+            editingCommit = nil
+            return
+        }
+        do {
+            try await gitService.amendCommit(message: newCommitMessage, in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        showingEditMessageAlert = false
+        editingCommit = nil
+    }
+
     /// Clear selection
     func clearSelection() {
         selectedCommit = nil
         selectedStash = nil
+        selectedStashEntry = nil
+        stashDiff = nil
+        isLoadingStashDiff = false
         selectedFile = nil
         showingDiff = false
         currentDiff = nil

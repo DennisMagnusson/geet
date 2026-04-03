@@ -1,17 +1,40 @@
 import SwiftUI
 
-/// Side-by-side diff view for a file
+/// Side-by-side diff view for a file or stash
 struct DiffView: View {
     let diff: DiffResult?
     let file: FileChange?
     let isLoading: Bool
 
+    /// Optional stash entry to show a stash-level diff
+    let stashEntry: StashGraphEntry?
+    /// Raw diff text for the selected stash
+    let stashDiff: String?
+    /// Loading state for stash diff
+    let isLoadingStashDiff: Bool
+
     @State private var viewMode: DiffViewMode = .inline
+
+    init(
+        diff: DiffResult?,
+        file: FileChange?,
+        isLoading: Bool,
+        stashEntry: StashGraphEntry? = nil,
+        stashDiff: String? = nil,
+        isLoadingStashDiff: Bool = false
+    ) {
+        self.diff = diff
+        self.file = file
+        self.isLoading = isLoading
+        self.stashEntry = stashEntry
+        self.stashDiff = stashDiff
+        self.isLoadingStashDiff = isLoadingStashDiff
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             // View mode toolbar
-            if diff != nil && !isLoading {
+            if (diff != nil || stashEntry != nil) && !(isLoading || isLoadingStashDiff) {
                 HStack {
                     Spacer()
                     Picker("View Mode", selection: $viewMode) {
@@ -30,9 +53,16 @@ struct DiffView: View {
 
             // Diff content
             Group {
-                if isLoading {
+                if isLoading || isLoadingStashDiff {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if let entry = stashEntry {
+                    // Stash diff view
+                    StashDiffContentView(
+                        entry: entry,
+                        diffText: stashDiff,
+                        viewMode: viewMode
+                    )
                 } else if let file = file {
                     if file.status == .untracked {
                         // Untracked file view
@@ -54,6 +84,135 @@ struct DiffView: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Stash Diff Content
+
+/// Content view for stash-level diff (shows raw unified diff text or inline parsed diff)
+struct StashDiffContentView: View {
+    let entry: StashGraphEntry
+    let diffText: String?
+    let viewMode: DiffViewMode
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                // Stash diff header
+                StashDiffHeaderView(entry: entry)
+
+                Divider()
+
+                // Diff content
+                if let text = diffText, !text.isEmpty {
+                    switch viewMode {
+                    case .inline:
+                        UnifiedStashDiffView(text: text)
+                    case .sideBySide:
+                        UnifiedStashDiffView(text: text)
+                    }
+                } else {
+                    NoDiffView()
+                }
+            }
+        }
+    }
+}
+
+/// Header for stash diff showing the stash identifier and file count
+struct StashDiffHeaderView: View {
+    let entry: StashGraphEntry
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "archivebox")
+                .foregroundColor(.orange)
+                .font(.system(size: 13, weight: .semibold))
+
+            Text("stash@{\(entry.stash.index)}")
+                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .foregroundColor(.orange)
+
+            Text(entry.stash.displayMessage)
+                .font(.system(size: 12))
+                .foregroundColor(.primary)
+                .lineLimit(1)
+
+            Spacer()
+
+            if !entry.stash.changedFiles.isEmpty {
+                HStack(spacing: 4) {
+                    Image(systemName: "doc")
+                        .font(.system(size: 11))
+                    Text("\(entry.stash.changedFiles.count) files")
+                        .font(.system(size: 11))
+                }
+                .foregroundColor(.secondary)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color.orange.opacity(0.06))
+    }
+}
+
+/// Displays the raw unified diff text from git stash show -p
+struct UnifiedStashDiffView: View {
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(text.components(separatedBy: "\n"), id: \.self) { line in
+                UnifiedDiffLineView(line: line)
+            }
+        }
+        .padding(8)
+    }
+}
+
+/// Single line in a unified stash diff view
+struct UnifiedDiffLineView: View {
+    let line: String
+
+    private var lineColor: Color {
+        if line.hasPrefix("+") && !line.hasPrefix("+++") {
+            return .green
+        } else if line.hasPrefix("-") && !line.hasPrefix("---") {
+            return .red
+        } else if line.hasPrefix("@@") {
+            return .accentColor
+        } else if line.hasPrefix("diff") || line.hasPrefix("index") || line.hasPrefix("---") || line.hasPrefix("+++") {
+            return .secondary
+        } else {
+            return .primary
+        }
+    }
+
+    private var lineBackground: Color {
+        if line.hasPrefix("+") && !line.hasPrefix("+++") {
+            return Color.green.opacity(0.1)
+        } else if line.hasPrefix("-") && !line.hasPrefix("---") {
+            return Color.red.opacity(0.1)
+        } else if line.hasPrefix("@@") {
+            return Color.accentColor.opacity(0.08)
+        } else if line.hasPrefix("diff") || line.hasPrefix("index") || line.hasPrefix("---") || line.hasPrefix("+++") {
+            return Color.gray.opacity(0.1)
+        } else {
+            return .clear
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(line)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(lineColor)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 1)
+        .background(lineBackground)
+        .frame(minHeight: 16)
     }
 }
 

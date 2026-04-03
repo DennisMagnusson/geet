@@ -33,16 +33,16 @@ struct RightPanelView: View {
                                 Task { await viewModel.selectFile(file, commitSHA: commit.sha) }
                             }
                         )
-                    } else if let stash = viewModel.selectedStash {
-                        StashMetadataView(stash: stash)
+                    } else if let entry = viewModel.selectedStashEntry {
+                        StashMetadataView(stash: entry.stash)
                             .padding(12)
 
                         Divider()
 
                         FileListView(
-                            files: stash.changedFiles,
+                            files: entry.stash.changedFiles,
                             onFileSelect: { file in
-                                Task { await viewModel.selectFile(file, commitSHA: stash.sha) }
+                                Task { await viewModel.selectFile(file, commitSHA: entry.stash.sha) }
                             }
                         )
                     } else {
@@ -70,7 +70,7 @@ struct RightPanelView: View {
     private var panelTitle: String {
         if viewModel.selectedCommit != nil {
             return "Commit"
-        } else if viewModel.selectedStash != nil {
+        } else if viewModel.selectedStashEntry != nil {
             return "Stash"
         } else {
             return "Changes"
@@ -127,9 +127,13 @@ struct StashMetadataView: View {
         VStack(alignment: .leading, spacing: 8) {
             // Stash index
             HStack {
+                Image(systemName: "archivebox")
+                    .foregroundColor(.orange)
+                    .font(.system(size: 12))
+
                 Text("stash@{\(stash.index)}")
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .foregroundColor(.accentColor)
+                    .foregroundColor(.orange)
 
                 Spacer()
             }
@@ -142,6 +146,10 @@ struct StashMetadataView: View {
             // SHA
             HStack {
                 Text(stash.shortSHA)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundColor(.secondary)
+
+                Text("on \(stash.parentSHA.prefix(7))")
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundColor(.secondary)
 

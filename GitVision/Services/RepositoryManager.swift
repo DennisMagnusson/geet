@@ -157,6 +157,17 @@ class RepositoryManager: ObservableObject {
         }
     }
 
+    /// Apply a stash by index (keeps the stash in the list)
+    func applyStash(at index: Int) async {
+        guard let repo = activeRepository else { return }
+        do {
+            try await gitService.applyStash(index: index, in: repo.path)
+            await refreshRepository(repo)
+        } catch {
+            print("Apply stash error: \(error)")
+        }
+    }
+
     /// Checkout a branch
     func checkout(branch: Branch) async {
         guard let repo = activeRepository else { return }
@@ -165,6 +176,17 @@ class RepositoryManager: ObservableObject {
             await refreshRepository(repo)
         } catch {
             print("Checkout error: \(error)")
+        }
+    }
+
+    /// Checkout a specific commit (detached HEAD)
+    func checkoutCommit(sha: String) async {
+        guard let repo = activeRepository else { return }
+        do {
+            try await gitService.checkoutCommit(sha: sha, in: repo.path)
+            await refreshRepository(repo)
+        } catch {
+            print("Checkout commit error: \(error)")
         }
     }
 

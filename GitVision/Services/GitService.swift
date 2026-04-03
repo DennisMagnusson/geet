@@ -82,6 +82,16 @@ actor GitService {
         try await commandRunner.runNoOutput(arguments: ["checkout", branch], in: repository)
     }
 
+    /// Checkout a specific commit (detached HEAD)
+    func checkoutCommit(sha: String, in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["checkout", sha], in: repository)
+    }
+
+    /// Amend the most recent commit with a new message
+    func amendCommit(message: String, in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["commit", "--amend", "-m", message], in: repository)
+    }
+
     // MARK: - Commit Operations
 
     /// Get commit history
@@ -183,9 +193,37 @@ actor GitService {
         try await commandRunner.runNoOutput(arguments: ["stash", "pop"], in: repository)
     }
 
+    /// Apply a stash by index (keeps the stash in the list)
+    func applyStash(index: Int, in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["stash", "apply", "stash@{\(index)}"], in: repository)
+    }
+
     /// Drop a stash by index
     func dropStash(index: Int, in repository: URL) async throws {
         try await commandRunner.runNoOutput(arguments: ["stash", "drop", "stash@{\(index)}"], in: repository)
+    }
+
+    /// Get the full diff text for a stash entry (git stash show -p)
+    func getStashDiff(stashRef: String, in repository: URL) async throws -> String {
+        try await commandRunner.run(arguments: ["stash", "show", "-p", stashRef], in: repository)
+    }
+
+    /// Get changed files for a stash entry (git stash show --name-status)
+    func getStashChangedFiles(stashRef: String, in repository: URL) async throws -> [FileChange] {
+        let output = try await commandRunner.run(arguments: ["stash", "show", "--name-status", stashRef], in: repository)
+
+        return output.components(separatedBy: .newlines)
+            .filter { !$0.isEmpty }
+            .compactMap { line -> FileChange? in
+                let parts = line.components(separatedBy: "\t")
+                guard parts.count >= 2 else { return nil }
+
+                let statusChar = parts[0]
+                let path = parts[1]
+
+                guard let status = FileStatus(rawValue: statusChar) else { return nil }
+                return FileChange(path: path, status: status)
+            }
     }
 
     // MARK: - Remote Operations

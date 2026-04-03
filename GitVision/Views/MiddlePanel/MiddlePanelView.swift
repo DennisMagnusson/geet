@@ -49,11 +49,38 @@ struct MiddlePanelView: View {
                 DiffView(
                     diff: viewModel.currentDiff,
                     file: viewModel.selectedFile,
-                    isLoading: viewModel.isLoading
+                    isLoading: viewModel.isLoading,
+                    stashEntry: viewModel.selectedStashEntry,
+                    stashDiff: viewModel.stashDiff,
+                    isLoadingStashDiff: viewModel.isLoadingStashDiff
                 )
             } else {
                 GraphView(viewModel: viewModel)
             }
+        }
+        .sheet(isPresented: $viewModel.showingEditMessageAlert) {
+            VStack(spacing: 16) {
+                Text("Edit Commit Message")
+                    .font(.headline)
+
+                TextField("Commit message", text: $viewModel.newCommitMessage)
+                    .textFieldStyle(.roundedBorder)
+
+                HStack {
+                    Spacer()
+                    Button("Cancel") {
+                        viewModel.showingEditMessageAlert = false
+                    }
+                    Button("Save") {
+                        Task {
+                            await viewModel.confirmEditMessage()
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+            .padding(24)
+            .frame(width: 420, height: 150)
         }
     }
 }
