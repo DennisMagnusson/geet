@@ -19,14 +19,18 @@ class RepositoryManager: ObservableObject {
     /// Git service for operations
     private let gitService: GitService
 
+    /// Lane assigner for commit graph layout
+    private let laneAssigner: LaneAssigner
+
     /// File manager for directory operations
     private let fileManager = FileManager.default
 
     /// User defaults key for recent repositories
     private let recentReposKey = "GitVision.RecentRepositories"
 
-    init(gitService: GitService = GitService()) {
+    init(gitService: GitService = GitService(), laneAssigner: LaneAssigner = LaneAssigner()) {
         self.gitService = gitService
+        self.laneAssigner = laneAssigner
         loadRecentRepositories()
     }
 
@@ -34,6 +38,7 @@ class RepositoryManager: ObservableObject {
 
     /// Open a repository at the given path
     func openRepository(at path: URL) async throws {
+        print("[DEBUG] RepositoryManager.openRepository: starting for \(path.path)")
         // Check if already open
         if repositories.contains(where: { $0.path == path }) {
             activeRepository = repositories.first { $0.path == path }
@@ -56,20 +61,26 @@ class RepositoryManager: ObservableObject {
         async let stashes = gitService.getStashes(in: path)
 
         let (allBranches, workingTreeStatus, commitHistory, remoteList, stashList) = try await (branches, status, commits, remotes, stashes)
+        print("[DEBUG] RepositoryManager.openRepository: got all data - branches: \(allBranches.count), commits: \(commitHistory.count)")
 
         repo.branches = allBranches
+        // TEMP DEBUG: Disable lane assigner to test
+        // repo.commits = laneAssigner.assignLanes(to: commitHistory, branches: allBranches)
         repo.commits = commitHistory
+        print("[DEBUG] RepositoryManager.openRepository: assigned \(commitHistory.count) commits")
         repo.remotes = remoteList
         repo.stashes = stashList
         repo.workingTreeStatus = workingTreeStatus
         repo.currentBranch = allBranches.first { $0.isCurrent }
         repo.remoteURL = try? await gitService.getRemoteURL(in: path)
+        repo.headSHA = try? await gitService.getHeadSHA(in: path)
 
         repositories.append(repo)
         activeRepository = repo
 
         // Add to recent
         addToRecent(path)
+        print("[DEBUG] RepositoryManager.openRepository: completed successfully")
     }
 
     /// Close a repository
@@ -99,11 +110,15 @@ class RepositoryManager: ObservableObject {
             // Update repository properties directly
             // Since Repository is a class shared with view models, changes are automatically visible
             repository.branches = branches
+            // TEMP DEBUG: Disable lane assigner to test
+            // repository.commits = laneAssigner.assignLanes(to: commits, branches: branches)
             repository.commits = commits
+            print("[DEBUG] RepositoryManager.refreshRepository: assigned \(commits.count) commits")
             repository.remotes = remotes
             repository.stashes = stashes
             repository.workingTreeStatus = status
             repository.currentBranch = branches.first { $0.isCurrent }
+            repository.headSHA = try? await gitService.getHeadSHA(in: repository.path)
         } catch {
             print("Error refreshing repository: \(error)")
         }

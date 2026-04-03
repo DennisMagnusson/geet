@@ -24,6 +24,22 @@ struct DashedLine: Shape {
     }
 }
 
+/// Represents items in the commit graph
+enum CommitItem: Identifiable {
+    case commit(Commit)
+    case workingTreeInline
+
+    var id: UUID {
+        switch self {
+        case .commit(let commit):
+            return commit.id
+        case .workingTreeInline:
+            // Fixed UUID for working tree (only one instance)
+            return UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        }
+    }
+}
+
 /// Visual commit graph showing branches, commits, and stashes
 struct GraphView: View {
     @ObservedObject var viewModel: RepositoryViewModel
@@ -34,16 +50,23 @@ struct GraphView: View {
     static let stashLane: Int = 4
     static let stashNodeColor: Color = .orange
 
+    /// Build ordered list of graph items, inserting working tree inline at HEAD position
+    private var commitItems: [CommitItem] {
+        var items: [CommitItem] = []
+        let headIndex = viewModel.repository.commits.firstIndex { $0.isHead } ?? -1
+
+        for (index, commit) in viewModel.repository.commits.enumerated() {
+            items.append(.commit(commit))
+            if index == headIndex {
+                items.append(.workingTreeInline)
+            }
+        }
+        return items
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                // ── Working Tree "fake commit" at the top ──────────────────
-                WorkingTreeRowView(
-                    isSelected: viewModel.selectedCommit == nil && viewModel.selectedStashEntry == nil,
-                    onSelect: { viewModel.clearSelection() }
-                )
-                .frame(height: rowHeight)
-
                 // ── Stash section ────────────────────────────────────────
                 if !viewModel.repository.stashes.isEmpty {
                     StashSectionHeaderView(
@@ -70,24 +93,34 @@ struct GraphView: View {
                 // ── Commits section ───────────────────────────────────────
                 CommitSectionHeader()
 
-                ForEach(Array(viewModel.repository.commits.enumerated()), id: \.element.id) { index, commit in
-                    CommitRowView(
-                        commit: commit,
-                        isSelected: viewModel.selectedCommit?.id == commit.id,
-                        lane: calculateLane(for: commit, at: index),
-                        totalLanes: totalLanes,
-                        onSelect: { Task { await viewModel.selectCommit(commit) } },
-                        onCheckout: { Task { await viewModel.checkoutCommit(commit.sha) } },
-                        onEditMessage: { viewModel.editCommitMessage(for: commit) },
-                        onCopySHA: {
-                            #if os(macOS)
-                            let pasteboard = NSPasteboard.general
-                            pasteboard.clearContents()
-                            pasteboard.setString(commit.sha, forType: .string)
-                            #endif
-                        }
-                    )
-                    .frame(height: rowHeight)
+                ForEach(commitItems, id: \.id) { item in
+                    switch item {
+                    case .commit(let commit):
+                        CommitRowView(
+                            commit: commit,
+                            isSelected: viewModel.selectedCommit?.id == commit.id,
+                            lane: commit.lane ?? 0,
+                            totalLanes: max(3, calculateTotalLanes(for: viewModel.repository.commits)),
+                            onSelect: { Task { await viewModel.selectCommit(commit) } },
+                            onCheckout: { Task { await viewModel.checkoutCommit(commit.sha) } },
+                            onEditMessage: { viewModel.editCommitMessage(for: commit) },
+                            onCopySHA: {
+                                #if os(macOS)
+                                let pasteboard = NSPasteboard.general
+                                pasteboard.clearContents()
+                                pasteboard.setString(commit.sha, forType: .string)
+                                #endif
+                            }
+                        )
+                        .frame(height: rowHeight)
+                    case .workingTreeInline:
+                        WorkingTreeInlineView(
+                            repository: viewModel.repository,
+                            isSelected: viewModel.selectedCommit == nil && viewModel.selectedStashEntry == nil,
+                            onSelect: { viewModel.clearSelection() }
+                        )
+                        .frame(height: 44)
+                    }
                 }
             }
             .padding(.horizontal, 12)
@@ -95,9 +128,12 @@ struct GraphView: View {
         .background(Color(nsColor: .textBackgroundColor))
     }
 
-    private func calculateLane(for commit: Commit, at index: Int) -> Int {
-        // Simplified lane calculation — keeps stashes far from commits by avoiding lane 4
-        return index % 3
+    /// Calculate total number of lanes needed based on commit complexity
+    private func calculateTotalLanes(for commits: [Commit]) -> Int {
+        // Find the maximum lane used by any commit
+        let maxLane = commits.reduce(0) { max($0, $1.lane ?? 0) }
+        // Add 1 for the stash lane and some padding
+        return max(3, maxLane + 2)
     }
 }
 
@@ -230,26 +266,43 @@ struct CommitRowView: View {
     var body: some View {
         HStack(spacing: 0) {
             // Graph area
-            ZStack {
-                // Branch lines
+            ZStack(alignment: .leading) {
+                // Branch lines - colored vertical lines
                 ForEach(0..<totalLanes, id: \.self) { laneIndex in
                     if laneIndex == lane {
+                        // Colored branch line above the commit
                         Rectangle()
-                            .fill(Color.accentColor.opacity(0.5))
+                            .fill(commit.branchColor.opacity(0.7))
                             .frame(width: 2)
                     }
                 }
 
-                // Commit node
-                Circle()
-                    .fill(isSelected ? Color.accentColor : Color.green)
-                    .frame(width: nodeRadius * 2, height: nodeRadius * 2)
-                    .overlay(
-                        Circle()
-                            .stroke(Color.white, lineWidth: 2)
+                // Commit node with branch color
+                CommitNodeCircle(
+                    color: commit.branchColor,
+                    isSelected: isSelected,
+                    radius: nodeRadius
+                )
+
+                // HEAD indicator - integrated into graph
+                if commit.isHead {
+                    HeadPointerView()
+                        .offset(x: CGFloat(lane) * laneWidth - 16)
+                }
+
+                // Branch labels - GitKraken style
+                if !commit.branches.isEmpty {
+                    BranchLabelsView(
+                        branches: commit.branches,
+                        isCurrentBranch: commit.branches.contains { branch in
+                            // Check if this is the current branch
+                            branch.contains("(current)") || commit.isHead
+                        }
                     )
+                    .offset(x: CGFloat(min(lane + 1, totalLanes - 1)) * laneWidth + 4)
+                }
             }
-            .frame(width: CGFloat(totalLanes) * laneWidth)
+            .frame(width: CGFloat(totalLanes) * laneWidth + 100)
 
             // Commit info
             HStack(spacing: 8) {
@@ -310,6 +363,134 @@ struct CommitRowView: View {
                 onCopySHA()
             }
         }
+    }
+}
+
+// MARK: - Commit Node Circle
+
+/// Circular commit node with branch color
+struct CommitNodeCircle: View {
+    let color: Color
+    let isSelected: Bool
+    let radius: CGFloat
+
+    var body: some View {
+        ZStack {
+            // Outer glow for selected
+            if isSelected {
+                Circle()
+                    .fill(color.opacity(0.3))
+                    .frame(width: radius * 3, height: radius * 3)
+            }
+
+            // Main node circle with branch color
+            Circle()
+                .fill(color)
+                .frame(width: radius * 2, height: radius * 2)
+
+            // White border
+            Circle()
+                .stroke(Color.white, lineWidth: 2)
+                .frame(width: radius * 2, height: radius * 2)
+
+            // Inner highlight
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [Color.white.opacity(0.4), Color.clear],
+                        center: .topLeading,
+                        startRadius: 0,
+                        endRadius: radius
+                    )
+                )
+                .frame(width: radius * 2, height: radius * 2)
+        }
+    }
+}
+
+// MARK: - HEAD Pointer
+
+/// GitKraken-style HEAD pointer indicator
+struct HeadPointerView: View {
+    var body: some View {
+        HStack(spacing: 2) {
+            // Triangle pointer
+            Path { path in
+                path.move(to: CGPoint(x: 0, y: 4))
+                path.addLine(to: CGPoint(x: 6, y: 4))
+                path.addLine(to: CGPoint(x: 3, y: 10))
+                path.closeSubpath()
+            }
+            .fill(Color.accentColor)
+
+            // HEAD text
+            Text("HEAD")
+                .font(.system(size: 8, weight: .bold))
+                .foregroundColor(.white)
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 2)
+        .background(Color.accentColor)
+        .cornerRadius(3)
+        .offset(y: -12) // Position above the commit node
+    }
+}
+
+// MARK: - Branch Labels
+
+/// GitKraken-style branch name labels
+struct BranchLabelsView: View {
+    let branches: [String]
+    let isCurrentBranch: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(branches, id: \.self) { branch in
+                BranchLabel(
+                    name: cleanBranchName(branch),
+                    color: BranchColors.color(for: branch),
+                    isRemote: branch.contains("/"),
+                    isCurrent: isCurrentBranch && branch == branches.first
+                )
+            }
+        }
+    }
+
+    private func cleanBranchName(_ branch: String) -> String {
+        // Remove (current) suffix if present
+        branch.replacingOccurrences(of: " (current)", with: "")
+    }
+}
+
+/// Individual branch label pill
+struct BranchLabel: View {
+    let name: String
+    let color: Color
+    let isRemote: Bool
+    let isCurrent: Bool
+
+    var body: some View {
+        HStack(spacing: 3) {
+            // Remote icon for remote branches
+            if isRemote {
+                Image(systemName: "arrow.up.right.square")
+                    .font(.system(size: 8))
+            }
+
+            Text(name)
+                .font(.system(size: 9, weight: isCurrent ? .bold : .medium))
+        }
+        .foregroundColor(isCurrent ? .white : color)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(
+            Capsule()
+                .fill(isCurrent ? color : color.opacity(0.15))
+                .overlay(
+                    Capsule()
+                        .stroke(color, lineWidth: 1)
+                )
+        )
     }
 }
 
@@ -388,6 +569,78 @@ struct WorkingTreeRowView: View {
             .padding(.leading, 8)
         }
         .background(isSelected ? Color.orange.opacity(0.1) : Color.clear)
+        .contentShape(Rectangle())
+        .onTapGesture { onSelect() }
+    }
+}
+
+// MARK: - Working Tree Inline
+
+/// Inline separator shown between HEAD commit and next commit, representing the working tree state
+struct WorkingTreeInlineView: View {
+    let repository: Repository
+    let isSelected: Bool
+    let onSelect: () -> Void
+
+    private let laneWidth: CGFloat = 20
+
+    private var changeCount: Int {
+        let staged = repository.workingTreeStatus?.stagedFiles.count ?? 0
+        let unstaged = repository.workingTreeStatus?.unstagedFiles.count ?? 0
+        let untracked = repository.workingTreeStatus?.untrackedFiles.count ?? 0
+        return staged + unstaged + untracked
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            // Graph area with dashed separator line
+            ZStack {
+                Rectangle()
+                    .fill(Color.orange.opacity(0.3))
+                    .frame(width: CGFloat(5) * laneWidth)
+
+                DashedLine(dashLength: 4, gapLength: 3, lineWidth: 2)
+                    .stroke(Color.orange.opacity(0.6), lineWidth: 2)
+                    .frame(width: 2, height: .infinity)
+
+                // Small dot at the center
+                Circle()
+                    .fill(Color.orange)
+                    .frame(width: 8, height: 8)
+            }
+            .frame(width: CGFloat(5) * laneWidth)
+
+            // Working tree info
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.uturn.down.circle")
+                    .font(.system(size: 12))
+                    .foregroundColor(.orange)
+
+                Text("Working Tree")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.orange)
+
+                if changeCount > 0 {
+                    Text("(\(changeCount) changes)")
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary)
+                }
+
+                Spacer()
+
+                if changeCount > 0 {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(.system(size: 10))
+                        .foregroundColor(.orange)
+                    Text("Uncommitted")
+                        .font(.system(size: 10))
+                        .foregroundColor(.orange)
+                }
+            }
+            .padding(.leading, 8)
+        }
+        .frame(height: 44)
+        .background(isSelected ? Color.orange.opacity(0.1) : Color.orange.opacity(0.05))
         .contentShape(Rectangle())
         .onTapGesture { onSelect() }
     }

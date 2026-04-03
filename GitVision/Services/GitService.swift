@@ -66,6 +66,11 @@ actor GitService {
         return try await commandRunner.run(arguments: ["branch", "--show-current"], in: repository)
     }
 
+    /// Get the current HEAD SHA
+    func getHeadSHA(in repository: URL) async throws -> String {
+        return try await commandRunner.run(arguments: ["rev-parse", "HEAD"], in: repository)
+    }
+
     /// Create a new branch
     func createBranch(named name: String, in repository: URL) async throws {
         try await commandRunner.runNoOutput(arguments: ["checkout", "-b", name], in: repository)
@@ -94,17 +99,20 @@ actor GitService {
 
     // MARK: - Commit Operations
 
-    /// Get commit history
+    /// Get commit history across all branches
     func getCommits(in repository: URL, limit: Int = 100, skip: Int = 0) async throws -> [Commit] {
+        print("[DEBUG] GitService.getCommits: starting for \(repository.path)")
         let format = "%H|%s|%an|%ae|%aI|%P"
+        print("[DEBUG] GitService.getCommits: running git log command")
         let output = try await commandRunner.run(arguments: [
-            "log", "--format=\(format)", "-n", "\(limit)", "--skip", "\(skip)"
+            "log", "--all", "--topo-order", "--format=\(format)", "-n", "\(limit)", "--skip", "\(skip)"
         ], in: repository)
+        print("[DEBUG] GitService.getCommits: got git log output, parsing commits")
 
         let dateFormatter = ISO8601DateFormatter()
         dateFormatter.formatOptions = [.withInternetDateTime]
 
-        return output.components(separatedBy: .newlines)
+        var commits = output.components(separatedBy: .newlines)
             .filter { !$0.isEmpty }
             .compactMap { line -> Commit? in
                 let parts = line.components(separatedBy: "|")
@@ -128,6 +136,17 @@ actor GitService {
                     parentSHAs: parents
                 )
             }
+
+        print("[DEBUG] GitService.getCommits: parsed \(commits.count) commits, marking HEAD")
+
+        // Mark the HEAD commit
+        let headSHA = (try? await getHeadSHA(in: repository)) ?? ""
+        for i in commits.indices {
+            commits[i].isHead = (commits[i].sha == headSHA)
+        }
+
+        print("[DEBUG] GitService.getCommits: completed, returning \(commits.count) commits")
+        return commits
     }
 
     /// Get changed files for a specific commit
