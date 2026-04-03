@@ -178,19 +178,8 @@ struct CommitRowView: View {
                         .offset(x: CGFloat(lane) * laneWidth + laneWidth / 2 - 10)
                 }
 
-                // Branch labels - positioned after the node
-                if !commit.branches.isEmpty {
-                    BranchLabelsView(
-                        branches: commit.branches,
-                        isCurrentBranch: commit.branches.contains { branch in
-                            // Check if this is the current branch
-                            branch.contains("(current)") || commit.isHead
-                        }
-                    )
-                    .offset(x: CGFloat(lane) * laneWidth + laneWidth + 4)
-                }
             }
-            .frame(width: CGFloat(totalLanes) * laneWidth + 100)
+            .frame(width: CGFloat(totalLanes) * laneWidth + 40)
 
             // Commit info
             HStack(spacing: 8) {
@@ -218,6 +207,16 @@ struct CommitRowView: View {
                             .font(.system(size: 10))
                             .foregroundColor(.secondary)
                     }
+                }
+
+                // Branch labels - to the right of the commit message
+                if !commit.branches.isEmpty {
+                    BranchLabelsView(
+                        branches: commit.branches,
+                        isCurrentBranch: commit.branches.contains { branch in
+                            branch.contains("(current)") || commit.isHead
+                        }
+                    )
                 }
 
                 Spacer()
