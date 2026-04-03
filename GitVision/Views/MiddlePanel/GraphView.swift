@@ -50,16 +50,16 @@ struct GraphView: View {
     static let stashLane: Int = 4
     static let stashNodeColor: Color = .orange
 
-    /// Build ordered list of graph items, inserting working tree inline at HEAD position
+    /// Build ordered list of graph items, with working tree at the top
     private var commitItems: [CommitItem] {
         var items: [CommitItem] = []
-        let headIndex = viewModel.repository.commits.firstIndex { $0.isHead } ?? -1
 
-        for (index, commit) in viewModel.repository.commits.enumerated() {
+        // Insert Working Tree at the top (current uncommitted state)
+        items.append(.workingTreeInline)
+
+        // Then add all commits
+        for commit in viewModel.repository.commits {
             items.append(.commit(commit))
-            if index == headIndex {
-                items.append(.workingTreeInline)
-            }
         }
         return items
     }
@@ -187,6 +187,7 @@ struct StashGraphSectionView: View {
                 )
             }
         }
+        .frame(height: CGFloat(entries.count) * rowHeight)
     }
 }
 

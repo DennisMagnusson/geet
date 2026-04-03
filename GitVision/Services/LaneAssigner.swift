@@ -1,7 +1,7 @@
 import Foundation
 
 /// Service for assigning lanes to commits based on their branch structure
-/// Uses a simple algorithm for lane assignment
+/// Uses a DAG-based algorithm that keeps commits on the same branch in the same lane
 class LaneAssigner {
 
     /// Assign lanes to commits based on branch structure
@@ -14,7 +14,27 @@ class LaneAssigner {
 
         var mutableCommits = commits
 
-        // Simple lane assignment: index % 3
+        // Build SHA -> index map for quick lookups
+        var shaToIndex: [String: Int] = [:]
+        for (i, commit) in mutableCommits.enumerated() {
+            shaToIndex[commit.sha] = i
+        }
+
+        // Track lane assignments: SHA -> lane number
+        var laneAssignments: [String: Int] = [:]
+
+        // Track which SHA is at the bottom of each lane
+        var laneBottom: [Int: String] = [:]
+
+        // Initialize: put branch tips on lane 0
+        for branch in branches {
+            if let sha = branch.lastCommitSHA, shaToIndex[sha] != nil {
+                laneAssignments[sha] = 0
+                laneBottom[0] = sha
+            }
+        }
+
+        // Process commits from newest to oldest
         for i in 0..<mutableCommits.count {
             let commit = mutableCommits[i]
 
@@ -27,10 +47,39 @@ class LaneAssigner {
             }
             mutableCommits[i].branches = commitBranches
 
-            // Assign lane: index % 3 (keeps stashes far from commits by avoiding lane 4)
-            mutableCommits[i].lane = i % 3
+            // Determine lane for this commit
+            let lane: Int
+            if let assigned = laneAssignments[commit.sha] {
+                // Already assigned (from a child commit or branch tip)
+                lane = assigned
+            } else {
+                // Find first available lane
+                lane = findAvailableLane(laneBottom: laneBottom)
+                laneAssignments[commit.sha] = lane
+            }
+
+            // Update lane bottom
+            laneBottom[lane] = commit.sha
+            mutableCommits[i].lane = lane
+
+            // Propagate lane to first parent (continue the line)
+            if let firstParent = commit.parentSHAs.first, shaToIndex[firstParent] != nil {
+                // Only assign if parent doesn't already have a lane
+                if laneAssignments[firstParent] == nil {
+                    laneAssignments[firstParent] = lane
+                }
+            }
         }
 
         return mutableCommits
+    }
+
+    /// Find first available lane
+    private func findAvailableLane(laneBottom: [Int: String]) -> Int {
+        var lane = 0
+        while laneBottom[lane] != nil {
+            lane += 1
+        }
+        return lane
     }
 }
