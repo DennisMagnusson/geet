@@ -69,7 +69,7 @@ class RepositoryViewModel: ObservableObject {
     /// Repository manager
     private let repositoryManager: RepositoryManager
 
-    init(repository: Repository, gitService: GitService = GitService(), repositoryManager: RepositoryManager = .shared) {
+    init(repository: Repository, gitService: GitService = GitService(), repositoryManager: RepositoryManager) {
         self.repository = repository
         self.gitService = gitService
         self.repositoryManager = repositoryManager

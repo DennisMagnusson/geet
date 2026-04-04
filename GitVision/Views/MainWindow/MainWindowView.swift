@@ -78,7 +78,7 @@ struct MainWindowView: View {
         // Add view models for new repositories
         for repo in repositoryManager.repositories {
             if repositoryViewModels[repo.id] == nil {
-                repositoryViewModels[repo.id] = RepositoryViewModel(repository: repo)
+                repositoryViewModels[repo.id] = RepositoryViewModel(repository: repo, repositoryManager: .shared)
             } else {
                 // Update repository reference
                 repositoryViewModels[repo.id]?.repository = repo

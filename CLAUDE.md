@@ -23,24 +23,9 @@ GitVision is a lightweight Git GUI tool for macOS built with SwiftUI, inspired b
 ./build.sh
 ```
 
-This compiles all 38 Swift files with `swiftc` into a binary at `build/GitVision`.
+This compiles all Swift files with `swiftc` into a binary at `build/GitVision`.
 
 **Build output**: `build/GitVision`
-
-## Run
-
-```bash
-./run.sh
-```
-
-Or run the binary directly: `./build/GitVision`
-
-## Open in Xcode (optional)
-
-```bash
-xcodegen generate
-open GitVision.xcodeproj
-```
 
 ## Project Structure
 
@@ -56,8 +41,3 @@ GitVision/
     ├── MiddlePanel/   - GraphView, CommitNodeView, BranchLineView, DiffView
     └── RightPanel/    - StagedFilesView, UnstagedFilesView, CommitBoxView, FileListView
 ```
-
-## Known Build Warnings (non-blocking)
-
-1. `RepositoryViewModel.swift:44` - Main actor isolation with `.shared` (Swift 6 error in future)
-2. `GraphView.swift:34-35` - Unused mutable variables `laneAssignments` and `availableLanes`
