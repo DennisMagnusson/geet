@@ -26,7 +26,7 @@ class RepositoryManager: ObservableObject {
     private let fileManager = FileManager.default
 
     /// User defaults key for recent repositories
-    private let recentReposKey = "GitVision.RecentRepositories"
+    private let recentReposKey = "Geet.RecentRepositories"
 
     init(gitService: GitService = GitService(), laneAssigner: LaneAssigner = LaneAssigner()) {
         self.gitService = gitService

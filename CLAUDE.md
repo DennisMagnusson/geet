@@ -1,6 +1,6 @@
-# GitVision - CLAUDE.md
+# Geet - CLAUDE.md
 
-GitVision is a lightweight Git GUI tool for macOS built with SwiftUI, inspired by GitKraken.
+Geet is a lightweight Git GUI tool for macOS built with SwiftUI, inspired by GitKraken.
 
 ## What it does
 
@@ -23,14 +23,14 @@ GitVision is a lightweight Git GUI tool for macOS built with SwiftUI, inspired b
 ./build.sh
 ```
 
-This compiles all Swift files with `swiftc` into a binary at `build/GitVision`.
+This compiles all Swift files with `swiftc` into a binary at `build/Geet`.
 
-**Build output**: `build/GitVision`
+**Build output**: `build/Geet`
 
 ## Project Structure
 
 ```
-GitVision/
+Geet/
 ├── App/           - App entry point, AppDelegate
 ├── Models/        - Repository, Branch, Commit, Stash, Remote, FileChange, DiffResult
 ├── Services/      - GitService (all git ops), GitCommandRunner, DiffParser, RepositoryManager

@@ -1,17 +1,17 @@
 #!/bin/bash
 set -e
 
-# GitVision Build Script
+# Geet Build Script
 # Builds the SwiftUI macOS app using swiftc (no Xcode required)
 
-echo "=== GitVision Build Script ==="
+echo "=== Geet Build Script ==="
 
 # Get the directory where this script is located
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 # Configuration
-APP_NAME="GitVision"
+APP_NAME="Geet"
 OUTPUT_DIR="$SCRIPT_DIR/build"
 BINARY_PATH="$OUTPUT_DIR/$APP_NAME"
 SDK_PATH="/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
@@ -21,7 +21,7 @@ TARGET="arm64-apple-macosx14.0"
 mkdir -p "$OUTPUT_DIR"
 
 # Find all Swift files
-SWIFT_FILES=$(find GitVision -name "*.swift" -type f | sort)
+SWIFT_FILES=$(find Geet -name "*.swift" -type f | sort)
 if [ -z "$SWIFT_FILES" ]; then
     echo "Error: No Swift files found!"
     exit 1
