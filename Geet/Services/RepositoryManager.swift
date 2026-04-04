@@ -19,14 +19,18 @@ class RepositoryManager: ObservableObject {
     /// Git service for operations
     private let gitService: GitService
 
+    /// Lane assigner for commit graph layout
+    private let laneAssigner: LaneAssigner
+
     /// File manager for directory operations
     private let fileManager = FileManager.default
 
     /// User defaults key for recent repositories
-    private let recentReposKey = "GitVision.RecentRepositories"
+    private let recentReposKey = "Geet.RecentRepositories"
 
-    init(gitService: GitService = GitService()) {
+    init(gitService: GitService = GitService(), laneAssigner: LaneAssigner = LaneAssigner()) {
         self.gitService = gitService
+        self.laneAssigner = laneAssigner
         loadRecentRepositories()
     }
 
@@ -58,12 +62,17 @@ class RepositoryManager: ObservableObject {
         let (allBranches, workingTreeStatus, commitHistory, remoteList, stashList) = try await (branches, status, commits, remotes, stashes)
 
         repo.branches = allBranches
-        repo.commits = commitHistory
+        // Assign lanes and branches to commits
+        repo.commits = laneAssigner.assignLanes(to: commitHistory, branches: allBranches)
+        // Populate branch names on tip commits
+        assignBranchNames(to: &repo.commits, from: allBranches)
+        print("[DEBUG] RepositoryManager.openRepository: assigned \(commitHistory.count) commits")
         repo.remotes = remoteList
         repo.stashes = stashList
         repo.workingTreeStatus = workingTreeStatus
         repo.currentBranch = allBranches.first { $0.isCurrent }
         repo.remoteURL = try? await gitService.getRemoteURL(in: path)
+        repo.headSHA = try? await gitService.getHeadSHA(in: path)
 
         repositories.append(repo)
         activeRepository = repo
@@ -99,13 +108,39 @@ class RepositoryManager: ObservableObject {
             // Update repository properties directly
             // Since Repository is a class shared with view models, changes are automatically visible
             repository.branches = branches
-            repository.commits = commits
+            // Assign lanes and branches to commits
+            var updatedCommits = laneAssigner.assignLanes(to: commits, branches: branches)
+            // Populate branch names on tip commits
+            assignBranchNames(to: &updatedCommits, from: branches)
+            repository.commits = updatedCommits
             repository.remotes = remotes
             repository.stashes = stashes
             repository.workingTreeStatus = status
             repository.currentBranch = branches.first { $0.isCurrent }
+            repository.headSHA = try? await gitService.getHeadSHA(in: repository.path)
         } catch {
             print("Error refreshing repository: \(error)")
+        }
+    }
+
+    // MARK: - Helper Methods
+
+    /// Populate commit.branches by matching branch tip SHAs to commits
+    private func assignBranchNames(to commits: inout [Commit], from branches: [Branch]) {
+        // Build a map of SHA -> branch names for tip commits
+        var branchTips: [String: [String]] = [:]
+        for branch in branches {
+            if let sha = branch.lastCommitSHA {
+                let name = branch.name + (branch.isCurrent ? " (current)" : "")
+                branchTips[sha, default: []].append(name)
+            }
+        }
+
+        // Assign branch names to matching commits
+        for i in commits.indices {
+            if let names = branchTips[commits[i].sha] {
+                commits[i].branches = names
+            }
         }
     }
 
@@ -264,6 +299,28 @@ class RepositoryManager: ObservableObject {
             await refreshRepository(repo)
         } catch {
             print("Remove remote error: \(error)")
+        }
+    }
+
+    /// Merge a branch into the current branch
+    func merge(branch: String) async {
+        guard let repo = activeRepository else { return }
+        do {
+            try await gitService.merge(branch: branch, in: repo.path)
+            await refreshRepository(repo)
+        } catch {
+            print("Merge error: \(error)")
+        }
+    }
+
+    /// Rebase the current branch onto another branch
+    func rebase(onto branch: String) async {
+        guard let repo = activeRepository else { return }
+        do {
+            try await gitService.rebase(onto: branch, in: repo.path)
+            await refreshRepository(repo)
+        } catch {
+            print("Rebase error: \(error)")
         }
     }
 

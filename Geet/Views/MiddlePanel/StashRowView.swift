@@ -6,8 +6,8 @@ struct StashRowView: View {
     let isSelected: Bool
     let onSelect: () -> Void
     let onPop: () -> Void
-    let onApply: () -> Void
-    let onDrop: () -> Void
+    let onApply: (Int) -> Void
+    let onDrop: (Int) -> Void
 
     private let nodeSize: CGFloat = 10
     private let laneWidth: CGFloat = 20
@@ -101,15 +101,15 @@ struct StashRowView: View {
         .contentShape(Rectangle())
         .onTapGesture { onSelect() }
         .contextMenu {
-            Button("Pop stash") {
+            Button("Pop Stash") {
                 onPop()
             }
-            Button("Apply stash") {
-                onApply()
+            Button("Apply Stash") {
+                onApply(entry.stash.index)
             }
             Divider()
-            Button("Drop stash") {
-                onDrop()
+            Button("Delete Stash") {
+                onDrop(entry.stash.index)
             }
         }
     }

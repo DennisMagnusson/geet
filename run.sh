@@ -1,16 +1,16 @@
 #!/bin/bash
 set -e
 
-# GitVision Run Script
-# Runs the compiled GitVision app
+# Geet Run Script
+# Runs the compiled Geet app
 
-echo "=== GitVision Run Script ==="
+echo "=== Geet Run Script ==="
 
 # Get the directory where this script is located
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-BINARY_PATH="$SCRIPT_DIR/build/GitVision"
+BINARY_PATH="$SCRIPT_DIR/build/Geet"
 
 # Check if the binary exists
 if [ ! -f "$BINARY_PATH" ]; then
@@ -19,10 +19,10 @@ if [ ! -f "$BINARY_PATH" ]; then
     ./build.sh
 fi
 
-echo "Launching GitVision..."
+echo "Launching Geet..."
 "$BINARY_PATH" &
 APP_PID=$!
 
-echo "GitVision launched with PID: $APP_PID"
+echo "Geet launched with PID: $APP_PID"
 echo ""
 echo "To stop the app, run: kill $APP_PID"

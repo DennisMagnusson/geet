@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// Represents a Git commit
 struct Commit: Identifiable, Hashable {
@@ -15,6 +16,15 @@ struct Commit: Identifiable, Hashable {
     /// Branch lane position for graph visualization
     var lane: Int?
     var column: Int?
+
+    /// Whether this commit is the current HEAD
+    var isHead: Bool = false
+
+    /// Branch names that point to this commit (for graph display)
+    var branches: [String] = []
+
+    /// Color for this commit's branch line
+    var branchColor: Color = .accentColor
 
     init(sha: String, message: String, author: String, authorEmail: String, date: Date, parentSHAs: [String] = [], changedFiles: [FileChange] = []) {
         self.id = UUID()

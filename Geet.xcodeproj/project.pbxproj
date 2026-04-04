@@ -23,7 +23,7 @@
 		63C1F4F36CCAA0FE8B64ED8A /* MainWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C746D11195E405A37A5DF64C /* MainWindowView.swift */; };
 		64AC7987315216C92AF4BF69 /* RemoteListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 551854AA8F552E8EAE0F2B8D /* RemoteListView.swift */; };
 		67F52CBDBA8CB96CBCAB22F1 /* Stash.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B9CCC7737225E1640732076 /* Stash.swift */; };
-		76DDB467482B36F9C22C8814 /* GitVisionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15851B8413F4959493CE4258 /* GitVisionApp.swift */; };
+		76DDB467482B36F9C22C8814 /* GeetApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15851B8413F4959493CE4258 /* GeetApp.swift */; };
 		798C474C34C3325A42864EC7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A9D7C82A4F2914D6E8575EBD /* Assets.xcassets */; };
 		7F092C54B78B3C4874C71FCC /* StagedFilesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5FCA272C820AFCB522C48C8 /* StagedFilesView.swift */; };
 		91F9E0D3E1F269381E538CBB /* RepositoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BFFFDB3E15426088778FBC6 /* RepositoryViewModel.swift */; };
@@ -53,7 +53,7 @@
 		03CB6667021611F0069896B6 /* BranchListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BranchListView.swift; sourceTree = "<group>"; };
 		06982C588031FA39C960C691 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		1187C2D2D68BBAD1CA2BF169 /* UnstagedFilesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnstagedFilesView.swift; sourceTree = "<group>"; };
-		15851B8413F4959493CE4258 /* GitVisionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitVisionApp.swift; sourceTree = "<group>"; };
+		15851B8413F4959493CE4258 /* GeetApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeetApp.swift; sourceTree = "<group>"; };
 		16B41111682FC8D1A2DFA202 /* MiddlePanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiddlePanelView.swift; sourceTree = "<group>"; };
 		205784CA321CFD81B9224143 /* BranchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BranchViewModel.swift; sourceTree = "<group>"; };
 		23505AE16AA6C8936348C08A /* ResizableDivider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResizableDivider.swift; sourceTree = "<group>"; };
@@ -80,7 +80,7 @@
 		AD715003C2498C2161B21927 /* Repository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Repository.swift; sourceTree = "<group>"; };
 		B5DBEE74E52357EF3347C07E /* BranchLineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BranchLineView.swift; sourceTree = "<group>"; };
 		BAD2474096B8B3FA46B4FF37 /* DiffViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiffViewModel.swift; sourceTree = "<group>"; };
-		C56705EB4B67187C9D008F27 /* GitVision.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GitVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C56705EB4B67187C9D008F27 /* Geet.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Geet.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C746D11195E405A37A5DF64C /* MainWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowView.swift; sourceTree = "<group>"; };
 		D4968304326AE9FDF2C1150C /* DiffParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiffParser.swift; sourceTree = "<group>"; };
 		DA0746D531A89C9FF7418A27 /* RightPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RightPanelView.swift; sourceTree = "<group>"; };
@@ -96,7 +96,7 @@
 		0FD3E27C653486B24CC2443D /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				C56705EB4B67187C9D008F27 /* GitVision.app */,
+				C56705EB4B67187C9D008F27 /* Geet.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -105,7 +105,7 @@
 			isa = PBXGroup;
 			children = (
 				E5ECD6D7C017172E99343E8D /* AppDelegate.swift */,
-				15851B8413F4959493CE4258 /* GitVisionApp.swift */,
+				15851B8413F4959493CE4258 /* GeetApp.swift */,
 				EF2B33F4EF0B48518DB8343C /* main.swift */,
 			);
 			path = App;
@@ -225,12 +225,12 @@
 		BFEAA7FAC81B7CF176BA464B = {
 			isa = PBXGroup;
 			children = (
-				EE9EB9D8B0D23E0D83A1A75C /* GitVision */,
+				EE9EB9D8B0D23E0D83A1A75C /* Geet */,
 				0FD3E27C653486B24CC2443D /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		EE9EB9D8B0D23E0D83A1A75C /* GitVision */ = {
+		EE9EB9D8B0D23E0D83A1A75C /* Geet */ = {
 			isa = PBXGroup;
 			children = (
 				06982C588031FA39C960C691 /* Info.plist */,
@@ -241,15 +241,15 @@
 				9103CEC7C2A53BA6B7137FE5 /* ViewModels */,
 				142BAB35FDE7A2BB80510D9A /* Views */,
 			);
-			path = GitVision;
+			path = Geet;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		FA7AEC86CF70579BA71AEAB0 /* GitVision */ = {
+		FA7AEC86CF70579BA71AEAB0 /* Geet */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 53AB1F277922740B135FF802 /* Build configuration list for PBXNativeTarget "GitVision" */;
+			buildConfigurationList = 53AB1F277922740B135FF802 /* Build configuration list for PBXNativeTarget "Geet" */;
 			buildPhases = (
 				700AD21D784B6818173132D2 /* Sources */,
 				7B74ABB4CF72EF0B78FDD057 /* Resources */,
@@ -258,11 +258,11 @@
 			);
 			dependencies = (
 			);
-			name = GitVision;
+			name = Geet;
 			packageProductDependencies = (
 			);
-			productName = GitVision;
-			productReference = C56705EB4B67187C9D008F27 /* GitVision.app */;
+			productName = Geet;
+			productReference = C56705EB4B67187C9D008F27 /* Geet.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -276,7 +276,7 @@
 				TargetAttributes = {
 				};
 			};
-			buildConfigurationList = D45EAF090B63C6D007FF5CF2 /* Build configuration list for PBXProject "GitVision" */;
+			buildConfigurationList = D45EAF090B63C6D007FF5CF2 /* Build configuration list for PBXProject "Geet" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -290,7 +290,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				FA7AEC86CF70579BA71AEAB0 /* GitVision */,
+				FA7AEC86CF70579BA71AEAB0 /* Geet */,
 			);
 		};
 /* End PBXProject section */
@@ -331,7 +331,7 @@
 				091381DE0F1220E34D1E0D85 /* FileListView.swift in Sources */,
 				FC818FD71989408A01CF7056 /* GitCommandRunner.swift in Sources */,
 				DC04A7F130AEF4687B3F0877 /* GitService.swift in Sources */,
-				76DDB467482B36F9C22C8814 /* GitVisionApp.swift in Sources */,
+				76DDB467482B36F9C22C8814 /* GeetApp.swift in Sources */,
 				5C69D7DC04BB669A706EFFB8 /* GraphView.swift in Sources */,
 				598FB1054AB3C374ED7DF17F /* LeftPanelView.swift in Sources */,
 				63C1F4F36CCAA0FE8B64ED8A /* MainWindowView.swift in Sources */,
@@ -362,7 +362,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
-				INFOPLIST_FILE = GitVision/Info.plist;
+				INFOPLIST_FILE = Geet/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = com.gitvision.app;
 				SDKROOT = macosx;
@@ -422,7 +422,7 @@
 				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				PRODUCT_NAME = GitVision;
+				PRODUCT_NAME = Geet;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -490,7 +490,7 @@
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_NAME = GitVision;
+				PRODUCT_NAME = Geet;
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -505,7 +505,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
-				INFOPLIST_FILE = GitVision/Info.plist;
+				INFOPLIST_FILE = Geet/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = com.gitvision.app;
 				SDKROOT = macosx;
@@ -515,7 +515,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		53AB1F277922740B135FF802 /* Build configuration list for PBXNativeTarget "GitVision" */ = {
+		53AB1F277922740B135FF802 /* Build configuration list for PBXNativeTarget "Geet" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				7987DD1014AF26BE250BAB60 /* Debug */,
@@ -524,7 +524,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		D45EAF090B63C6D007FF5CF2 /* Build configuration list for PBXProject "GitVision" */ = {
+		D45EAF090B63C6D007FF5CF2 /* Build configuration list for PBXProject "Geet" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				9725BD9009A1BE67580A377B /* Debug */,

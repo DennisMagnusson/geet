@@ -16,10 +16,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         window?.center()
-        window?.setFrameAutosaveName("GitVision Main Window")
+        window?.setFrameAutosaveName("Geet Main Window")
         window?.contentView = NSHostingView(rootView: contentView)
         window?.makeKeyAndOrderFront(nil)
-        window?.title = "GitVision"
+        window?.title = "Geet"
         window?.minSize = NSSize(width: 900, height: 600)
     }
 

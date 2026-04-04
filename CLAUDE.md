@@ -1,0 +1,43 @@
+# Geet - CLAUDE.md
+
+Geet is a lightweight Git GUI tool for macOS built with SwiftUI, inspired by GitKraken.
+
+## What it does
+
+- **Multi-tab repository support** - Open multiple Git repositories in separate tabs
+- **Three-panel layout**:
+  - **Left panel** - Branches (local & remote) and remotes list
+  - **Middle panel** - Visual commit graph + file diff viewer
+  - **Right panel** - Staged/unstaged files, commit composition
+- **Git operations** - Stage, commit, stash, checkout, push, fetch, branch management
+
+## Tech Stack
+
+- SwiftUI (macOS 14.0+)
+- Swift 5.9
+- No external dependencies - uses git CLI commands via `Process`
+
+## Build
+
+```bash
+./build.sh
+```
+
+This compiles all Swift files with `swiftc` into a binary at `build/Geet`.
+
+**Build output**: `build/Geet`
+
+## Project Structure
+
+```
+Geet/
+├── App/           - App entry point, AppDelegate
+├── Models/        - Repository, Branch, Commit, Stash, Remote, FileChange, DiffResult
+├── Services/      - GitService (all git ops), GitCommandRunner, DiffParser, RepositoryManager
+├── ViewModels/    - RepositoryViewModel, BranchViewModel, CommitViewModel, DiffViewModel
+└── Views/
+    ├── MainWindow/    - MainWindowView, TabBarView, ToolbarView
+    ├── LeftPanel/     - BranchListView, RemoteListView, ResizableDivider
+    ├── MiddlePanel/   - GraphView, CommitNodeView, BranchLineView, DiffView
+    └── RightPanel/    - StagedFilesView, UnstagedFilesView, CommitBoxView, FileListView
+```

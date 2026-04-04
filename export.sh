@@ -1,30 +1,30 @@
 #!/bin/bash
 set -e
 
-# GitVision Export Script
+# Geet Export Script
 # Creates a proper macOS .app bundle from the compiled binary
 
-echo "=== GitVision Export Script ==="
+echo "=== Geet Export Script ==="
 echo "Creating .app bundle..."
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 # Ensure binary exists
-if [ ! -f "build/GitVision" ]; then
+if [ ! -f "build/Geet" ]; then
     echo "Binary not found. Building first..."
     ./build.sh
 fi
 
 # Create .app bundle structure
-APP_BUNDLE="build/GitVision.app"
+APP_BUNDLE="build/Geet.app"
 rm -rf "$APP_BUNDLE"
 
 mkdir -p "$APP_BUNDLE/Contents/MacOS"
 mkdir -p "$APP_BUNDLE/Contents/Resources"
 
 # Copy binary
-cp build/GitVision "$APP_BUNDLE/Contents/MacOS/GitVision"
+cp build/Geet "$APP_BUNDLE/Contents/MacOS/Geet"
 
 # Create Info.plist
 cat > "$APP_BUNDLE/Contents/Info.plist" << 'EOF'
@@ -33,11 +33,11 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'EOF'
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key>
-    <string>GitVision</string>
+    <string>Geet</string>
     <key>CFBundleIdentifier</key>
-    <string>com.gitvision.app</string>
+    <string>com.geet.app</string>
     <key>CFBundleName</key>
-    <string>GitVision</string>
+    <string>Geet</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleVersion</key>
@@ -53,7 +53,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'EOF'
 EOF
 
 # Make binary executable
-chmod +x "$APP_BUNDLE/Contents/MacOS/GitVision"
+chmod +x "$APP_BUNDLE/Contents/MacOS/Geet"
 
 echo "✓ .app bundle created at: $APP_BUNDLE"
 echo ""

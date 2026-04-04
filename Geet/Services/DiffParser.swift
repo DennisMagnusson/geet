@@ -54,17 +54,22 @@ struct DiffParser {
         var currentDiffLines: [String] = []
 
         for line in lines {
-            if line.hasPrefix("commit ") || line.isEmpty && currentFile != nil {
-                // New commit or end, save previous diff
-                if let file = currentFile, !currentDiffLines.isEmpty {
+            // Check for end of diff section (blank line between diffs, or new commit)
+            let isBlankLine = line.isEmpty
+            let isNewCommit = line.hasPrefix("commit ")
+            let isNewDiff = line.hasPrefix("diff --git")
+
+            if (isBlankLine || isNewCommit) && currentFile != nil {
+                // Only save if we have actual diff content (at least one @@ hunk marker)
+                if !currentDiffLines.isEmpty && currentDiffLines.contains(where: { $0.hasPrefix("@@") }) {
                     let diffText = currentDiffLines.joined(separator: "\n")
-                    results.append(parseDiff(diffText, filePath: file))
+                    results.append(parseDiff(diffText, filePath: currentFile!))
                 }
                 currentFile = nil
                 currentDiffLines = []
             }
 
-            if line.hasPrefix("diff --git") {
+            if isNewDiff {
                 // Extract file path from "diff --git a/path b/path"
                 let parts = line.components(separatedBy: " ")
                 if parts.count >= 4 {
@@ -73,15 +78,10 @@ struct DiffParser {
             } else if currentFile != nil {
                 currentDiffLines.append(line)
             }
-
-            // Handle file status lines
-            if line.hasPrefix("new file") || line.hasPrefix("deleted file") {
-                continue
-            }
         }
 
         // Don't forget the last file
-        if let file = currentFile, !currentDiffLines.isEmpty {
+        if let file = currentFile, !currentDiffLines.isEmpty && currentDiffLines.contains(where: { $0.hasPrefix("@@") }) {
             let diffText = currentDiffLines.joined(separator: "\n")
             results.append(parseDiff(diffText, filePath: file))
         }

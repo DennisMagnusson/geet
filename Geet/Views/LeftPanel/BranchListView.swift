@@ -57,7 +57,9 @@ struct BranchListView: View {
                     branch: currentBranch,
                     isSelected: viewModel.selectedBranch?.id == currentBranch.id,
                     onSelect: { Task { await viewModel.selectBranch(currentBranch) } },
-                    onCheckout: { Task { await viewModel.checkoutBranch(currentBranch) } }
+                    onCheckout: { Task { await viewModel.checkoutBranch(currentBranch) } },
+                    onMerge: {},
+                    onRebase: {}
                 )
                 .padding(.leading, 8)
 
@@ -76,7 +78,9 @@ struct BranchListView: View {
                         branch: branch,
                         isSelected: viewModel.selectedBranch?.id == branch.id,
                         onSelect: { Task { await viewModel.selectBranch(branch) } },
-                        onCheckout: { Task { await viewModel.checkoutBranch(branch) } }
+                        onCheckout: { Task { await viewModel.checkoutBranch(branch) } },
+                        onMerge: { Task { await viewModel.merge(branch: branch.name) } },
+                        onRebase: { Task { await viewModel.rebase(onto: branch.name) } }
                     )
                     .padding(.leading, 8)
                 }
@@ -96,7 +100,9 @@ struct BranchListView: View {
                             branch: branch,
                             isSelected: viewModel.selectedBranch?.id == branch.id,
                             onSelect: { Task { await viewModel.selectBranch(branch) } },
-                            onCheckout: { Task { await viewModel.checkoutBranch(branch) } }
+                            onCheckout: { Task { await viewModel.checkoutBranch(branch) } },
+                            onMerge: { Task { await viewModel.merge(branch: branch.name) } },
+                            onRebase: { Task { await viewModel.rebase(onto: branch.name) } }
                         )
                         .padding(.leading, 16)
                     }
@@ -173,6 +179,8 @@ struct BranchItemView: View {
     let isSelected: Bool
     let onSelect: () -> Void
     let onCheckout: () -> Void
+    let onMerge: () -> Void
+    let onRebase: () -> Void
 
     @State private var isHovering = false
 
@@ -214,6 +222,15 @@ struct BranchItemView: View {
         .contextMenu {
             Button("Checkout") {
                 onCheckout()
+            }
+            .disabled(branch.isCurrent)
+            Divider()
+            Button("Merge into current branch") {
+                onMerge()
+            }
+            .disabled(branch.isCurrent)
+            Button("Rebase current onto this branch") {
+                onRebase()
             }
             .disabled(branch.isCurrent)
         }

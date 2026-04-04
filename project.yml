@@ -1,6 +1,6 @@
-name: GitVision
+name: Geet
 options:
-  bundleIdPrefix: com.gitvision
+  bundleIdPrefix: com.geet
   deploymentTarget:
     macOS: "14.0"
   xcodeVersion: "15.0"
@@ -8,7 +8,7 @@ options:
 
 settings:
   base:
-    PRODUCT_NAME: GitVision
+    PRODUCT_NAME: Geet
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.9"
@@ -18,17 +18,17 @@ settings:
     CODE_SIGN_ENTITLEMENTS: ""
 
 targets:
-  GitVision:
+  Geet:
     type: application
     platform: macOS
     sources:
-      - path: GitVision
+      - path: Geet
         excludes:
           - "**/.DS_Store"
     settings:
       base:
-        INFOPLIST_FILE: GitVision/Info.plist
-        PRODUCT_BUNDLE_IDENTIFIER: com.gitvision.app
+        INFOPLIST_FILE: Geet/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: com.geet.app
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
         ENABLE_HARDENED_RUNTIME: NO
         CODE_SIGN_IDENTITY: "-"

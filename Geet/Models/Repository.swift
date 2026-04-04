@@ -26,6 +26,9 @@ class Repository: Identifiable, Equatable {
     /// Working tree status
     var workingTreeStatus: WorkingTreeStatus?
 
+    /// SHA of the current HEAD commit (updated even in detached HEAD state)
+    var headSHA: String?
+
     init(path: URL) {
         self.id = UUID()
         self.path = path

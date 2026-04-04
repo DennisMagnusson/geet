@@ -66,6 +66,11 @@ actor GitService {
         return try await commandRunner.run(arguments: ["branch", "--show-current"], in: repository)
     }
 
+    /// Get the current HEAD SHA
+    func getHeadSHA(in repository: URL) async throws -> String {
+        return try await commandRunner.run(arguments: ["rev-parse", "HEAD"], in: repository)
+    }
+
     /// Create a new branch
     func createBranch(named name: String, in repository: URL) async throws {
         try await commandRunner.runNoOutput(arguments: ["checkout", "-b", name], in: repository)
@@ -92,19 +97,39 @@ actor GitService {
         try await commandRunner.runNoOutput(arguments: ["commit", "--amend", "-m", message], in: repository)
     }
 
+    /// Cherry-pick one or more commits
+    func cherryPick(commits: [String], in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["cherry-pick"] + commits, in: repository)
+    }
+
+    /// Revert one or more commits (uses --no-edit to auto-generate commit message)
+    func revert(commits: [String], in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["revert", "--no-edit"] + commits, in: repository)
+    }
+
+    /// Merge a branch into the current branch
+    func merge(branch: String, in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["merge", branch], in: repository)
+    }
+
+    /// Rebase the current branch onto another branch
+    func rebase(onto branch: String, in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["rebase", branch], in: repository)
+    }
+
     // MARK: - Commit Operations
 
-    /// Get commit history
+    /// Get commit history across all branches
     func getCommits(in repository: URL, limit: Int = 100, skip: Int = 0) async throws -> [Commit] {
         let format = "%H|%s|%an|%ae|%aI|%P"
         let output = try await commandRunner.run(arguments: [
-            "log", "--format=\(format)", "-n", "\(limit)", "--skip", "\(skip)"
+            "log", "--all", "--topo-order", "--format=\(format)", "-n", "\(limit)", "--skip", "\(skip)"
         ], in: repository)
 
         let dateFormatter = ISO8601DateFormatter()
         dateFormatter.formatOptions = [.withInternetDateTime]
 
-        return output.components(separatedBy: .newlines)
+        var commits = output.components(separatedBy: .newlines)
             .filter { !$0.isEmpty }
             .compactMap { line -> Commit? in
                 let parts = line.components(separatedBy: "|")
@@ -128,6 +153,14 @@ actor GitService {
                     parentSHAs: parents
                 )
             }
+
+        // Mark the HEAD commit
+        let headSHA = (try? await getHeadSHA(in: repository)) ?? ""
+        for i in commits.indices {
+            commits[i].isHead = (commits[i].sha == headSHA)
+        }
+
+        return commits
     }
 
     /// Get changed files for a specific commit
@@ -366,9 +399,15 @@ actor GitService {
         return diffParser.parseDiff(output, filePath: file)
     }
 
-    /// Get diff for a commit
+    /// Get diff for a commit (all files)
     func getCommitDiff(for sha: String, in repository: URL) async throws -> [DiffResult] {
-        let output = try await commandRunner.run(arguments: ["show", "--format=", "--name-status", sha], in: repository)
+        let output = try await commandRunner.run(arguments: ["show", "--format=", "-p", sha], in: repository)
         return diffParser.parseCommitDiff(output)
+    }
+
+    /// Get diff for a specific file in a commit
+    func getDiffForCommitFile(file: String, commitSHA: String, in repository: URL) async throws -> DiffResult {
+        let output = try await commandRunner.run(arguments: ["show", "--format=", "-p", commitSHA, "--", file], in: repository)
+        return diffParser.parseDiff(output, filePath: file)
     }
 }

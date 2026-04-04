@@ -30,6 +30,12 @@ struct MiddlePanelView: View {
                         .font(.system(size: 12, weight: .medium))
 
                     Spacer()
+                } else if viewModel.selectedStashEntry != nil {
+                    // Stash detail header
+                    Text("Stash Details")
+                        .font(.system(size: 12, weight: .medium))
+
+                    Spacer()
                 } else {
                     // Graph header
                     Text("Commit History")

@@ -26,9 +26,6 @@ class RepositoryViewModel: ObservableObject {
     /// Loading state for stash diff
     @Published var isLoadingStashDiff: Bool = false
 
-    /// Whether the stash section in the graph is expanded
-    @Published var stashesSectionOpen: Bool = true
-
     /// For commit message editing
     @Published var showingEditMessageAlert: Bool = false
     @Published var newCommitMessage: String = ""
@@ -72,7 +69,7 @@ class RepositoryViewModel: ObservableObject {
     /// Repository manager
     private let repositoryManager: RepositoryManager
 
-    init(repository: Repository, gitService: GitService = GitService(), repositoryManager: RepositoryManager = .shared) {
+    init(repository: Repository, gitService: GitService = GitService(), repositoryManager: RepositoryManager) {
         self.repository = repository
         self.gitService = gitService
         self.repositoryManager = repositoryManager
@@ -156,9 +153,8 @@ class RepositoryViewModel: ObservableObject {
             if file.status == .untracked {
                 currentDiff = nil
             } else if let sha = commitSHA {
-                // Get diff for commit
-                let diffs = try await gitService.getCommitDiff(for: sha, in: repository.path)
-                currentDiff = diffs.first { $0.filePath == file.path || $0.oldPath == file.path || $0.newPath == file.path }
+                // Get diff for this specific file directly (avoids order mismatch between git diff-tree and git show)
+                currentDiff = try await gitService.getDiffForCommitFile(file: file.path, commitSHA: sha, in: repository.path)
             } else if staged {
                 currentDiff = try await gitService.getStagedDiff(for: file.path, in: repository.path)
             } else {
@@ -286,6 +282,52 @@ class RepositoryViewModel: ObservableObject {
         }
         showingEditMessageAlert = false
         editingCommit = nil
+    }
+
+    /// Cherry-pick a commit by SHA
+    func cherryPickCommit(_ sha: String) async {
+        do {
+            try await gitService.cherryPick(commits: [sha], in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Revert a commit by SHA
+    func revertCommit(_ sha: String) async {
+        do {
+            try await gitService.revert(commits: [sha], in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Merge a branch into the current branch
+    func merge(branch: String) async {
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            try await gitService.merge(branch: branch, in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = "Merge failed: \(error.localizedDescription)"
+        }
+    }
+
+    /// Rebase the current branch onto another branch
+    func rebase(onto branch: String) async {
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            try await gitService.rebase(onto: branch, in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = "Rebase failed: \(error.localizedDescription)"
+        }
     }
 
     /// Clear selection
