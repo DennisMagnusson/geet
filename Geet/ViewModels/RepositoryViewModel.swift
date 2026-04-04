@@ -304,6 +304,32 @@ class RepositoryViewModel: ObservableObject {
         }
     }
 
+    /// Merge a branch into the current branch
+    func merge(branch: String) async {
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            try await gitService.merge(branch: branch, in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = "Merge failed: \(error.localizedDescription)"
+        }
+    }
+
+    /// Rebase the current branch onto another branch
+    func rebase(onto branch: String) async {
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            try await gitService.rebase(onto: branch, in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = "Rebase failed: \(error.localizedDescription)"
+        }
+    }
+
     /// Clear selection
     func clearSelection() {
         selectedCommit = nil

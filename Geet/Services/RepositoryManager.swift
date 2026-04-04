@@ -64,6 +64,8 @@ class RepositoryManager: ObservableObject {
         repo.branches = allBranches
         // Assign lanes and branches to commits
         repo.commits = laneAssigner.assignLanes(to: commitHistory, branches: allBranches)
+        // Populate branch names on tip commits
+        assignBranchNames(to: &repo.commits, from: allBranches)
         print("[DEBUG] RepositoryManager.openRepository: assigned \(commitHistory.count) commits")
         repo.remotes = remoteList
         repo.stashes = stashList
@@ -107,7 +109,10 @@ class RepositoryManager: ObservableObject {
             // Since Repository is a class shared with view models, changes are automatically visible
             repository.branches = branches
             // Assign lanes and branches to commits
-            repository.commits = laneAssigner.assignLanes(to: commits, branches: branches)
+            var updatedCommits = laneAssigner.assignLanes(to: commits, branches: branches)
+            // Populate branch names on tip commits
+            assignBranchNames(to: &updatedCommits, from: branches)
+            repository.commits = updatedCommits
             repository.remotes = remotes
             repository.stashes = stashes
             repository.workingTreeStatus = status
@@ -115,6 +120,27 @@ class RepositoryManager: ObservableObject {
             repository.headSHA = try? await gitService.getHeadSHA(in: repository.path)
         } catch {
             print("Error refreshing repository: \(error)")
+        }
+    }
+
+    // MARK: - Helper Methods
+
+    /// Populate commit.branches by matching branch tip SHAs to commits
+    private func assignBranchNames(to commits: inout [Commit], from branches: [Branch]) {
+        // Build a map of SHA -> branch names for tip commits
+        var branchTips: [String: [String]] = [:]
+        for branch in branches {
+            if let sha = branch.lastCommitSHA {
+                let name = branch.name + (branch.isCurrent ? " (current)" : "")
+                branchTips[sha, default: []].append(name)
+            }
+        }
+
+        // Assign branch names to matching commits
+        for i in commits.indices {
+            if let names = branchTips[commits[i].sha] {
+                commits[i].branches = names
+            }
         }
     }
 
@@ -273,6 +299,28 @@ class RepositoryManager: ObservableObject {
             await refreshRepository(repo)
         } catch {
             print("Remove remote error: \(error)")
+        }
+    }
+
+    /// Merge a branch into the current branch
+    func merge(branch: String) async {
+        guard let repo = activeRepository else { return }
+        do {
+            try await gitService.merge(branch: branch, in: repo.path)
+            await refreshRepository(repo)
+        } catch {
+            print("Merge error: \(error)")
+        }
+    }
+
+    /// Rebase the current branch onto another branch
+    func rebase(onto branch: String) async {
+        guard let repo = activeRepository else { return }
+        do {
+            try await gitService.rebase(onto: branch, in: repo.path)
+            await refreshRepository(repo)
+        } catch {
+            print("Rebase error: \(error)")
         }
     }
 

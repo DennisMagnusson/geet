@@ -87,7 +87,9 @@ struct GraphView: View {
                                 #endif
                             },
                             onCherryPick: { Task { await viewModel.cherryPickCommit(commit.sha) } },
-                            onRevert: { Task { await viewModel.revertCommit(commit.sha) } }
+                            onRevert: { Task { await viewModel.revertCommit(commit.sha) } },
+                            onMerge: { branch in Task { await viewModel.merge(branch: branch) } },
+                            onRebase: { branch in Task { await viewModel.rebase(onto: branch) } }
                         )
                         .frame(height: rowHeight)
                     case .workingTreeInline:
@@ -149,6 +151,8 @@ struct CommitRowView: View {
     let onCopySHA: () -> Void
     let onCherryPick: () -> Void
     let onRevert: () -> Void
+    let onMerge: (String) -> Void
+    let onRebase: (String) -> Void
 
     private let nodeRadius: CGFloat = 6
     private let laneWidth: CGFloat = 20
@@ -219,7 +223,9 @@ struct CommitRowView: View {
                         branches: commit.branches,
                         isCurrentBranch: commit.branches.contains { branch in
                             branch.contains("(current)") || commit.isHead
-                        }
+                        },
+                        onMerge: onMerge,
+                        onRebase: onRebase
                     )
                 }
 
@@ -260,6 +266,21 @@ struct CommitRowView: View {
             Button("Revert this commit") {
                 onRevert()
             }
+            Divider()
+            Button("Merge into current branch") {
+                if let branch = commit.branches.first {
+                    let name = branch.replacingOccurrences(of: " (current)", with: "")
+                    onMerge(name)
+                }
+            }
+            .disabled(commit.branches.isEmpty)
+            Button("Rebase current onto this branch") {
+                if let branch = commit.branches.first {
+                    let name = branch.replacingOccurrences(of: " (current)", with: "")
+                    onRebase(name)
+                }
+            }
+            .disabled(commit.branches.isEmpty)
         }
     }
 }
@@ -336,6 +357,8 @@ struct HeadPointerView: View {
 struct BranchLabelsView: View {
     let branches: [String]
     let isCurrentBranch: Bool
+    let onMerge: (String) -> Void
+    let onRebase: (String) -> Void
 
     var body: some View {
         HStack(spacing: 4) {
@@ -344,7 +367,9 @@ struct BranchLabelsView: View {
                     name: cleanBranchName(branch),
                     color: BranchColors.color(for: branch),
                     isRemote: branch.contains("/"),
-                    isCurrent: isCurrentBranch && branch == branches.first
+                    isCurrent: isCurrentBranch && branch == branches.first,
+                    onMerge: { onMerge(cleanBranchName(branch)) },
+                    onRebase: { onRebase(cleanBranchName(branch)) }
                 )
             }
         }
@@ -362,6 +387,8 @@ struct BranchLabel: View {
     let color: Color
     let isRemote: Bool
     let isCurrent: Bool
+    let onMerge: () -> Void
+    let onRebase: () -> Void
 
     var body: some View {
         HStack(spacing: 3) {
@@ -385,6 +412,11 @@ struct BranchLabel: View {
                         .stroke(color, lineWidth: 1)
                 )
         )
+        .contentShape(Capsule())
+        .contextMenu {
+            Button("Merge into current branch") { onMerge() }
+            Button("Rebase current onto this branch") { onRebase() }
+        }
     }
 }
 

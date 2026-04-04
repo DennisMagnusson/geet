@@ -107,6 +107,16 @@ actor GitService {
         try await commandRunner.runNoOutput(arguments: ["revert", "--no-edit"] + commits, in: repository)
     }
 
+    /// Merge a branch into the current branch
+    func merge(branch: String, in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["merge", branch], in: repository)
+    }
+
+    /// Rebase the current branch onto another branch
+    func rebase(onto branch: String, in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["rebase", branch], in: repository)
+    }
+
     // MARK: - Commit Operations
 
     /// Get commit history across all branches
