@@ -389,9 +389,15 @@ actor GitService {
         return diffParser.parseDiff(output, filePath: file)
     }
 
-    /// Get diff for a commit
+    /// Get diff for a commit (all files)
     func getCommitDiff(for sha: String, in repository: URL) async throws -> [DiffResult] {
-        let output = try await commandRunner.run(arguments: ["show", "--format=", "--name-status", sha], in: repository)
+        let output = try await commandRunner.run(arguments: ["show", "--format=", "-p", sha], in: repository)
         return diffParser.parseCommitDiff(output)
+    }
+
+    /// Get diff for a specific file in a commit
+    func getDiffForCommitFile(file: String, commitSHA: String, in repository: URL) async throws -> DiffResult {
+        let output = try await commandRunner.run(arguments: ["show", "--format=", "-p", commitSHA, "--", file], in: repository)
+        return diffParser.parseDiff(output, filePath: file)
     }
 }

@@ -26,10 +26,12 @@ struct FileListView: View {
                     .padding(12)
             } else {
                 ForEach(files) { file in
-                    FileItemView(file: file, showCheckbox: false, onToggle: {})
-                        .onTapGesture {
-                            onFileSelect(file)
-                        }
+                    FileItemView(
+                        file: file,
+                        showCheckbox: false,
+                        onToggle: {},
+                        onFileSelect: { onFileSelect(file) }
+                    )
                 }
             }
         }
@@ -40,7 +42,8 @@ struct FileListView: View {
 struct FileItemView: View {
     let file: FileChange
     let showCheckbox: Bool
-    let onToggle: () -> Void
+    let onToggle: () -> Void      // For staged/unstaged checkbox (may be no-op)
+    let onFileSelect: () -> Void  // Row tap → show diff in middle panel
 
     var body: some View {
         HStack(spacing: 8) {
@@ -84,7 +87,7 @@ struct FileItemView: View {
         .padding(.vertical, 6)
         .contentShape(Rectangle())
         .onTapGesture {
-            onToggle()
+            onFileSelect()
         }
     }
 

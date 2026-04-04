@@ -153,9 +153,8 @@ class RepositoryViewModel: ObservableObject {
             if file.status == .untracked {
                 currentDiff = nil
             } else if let sha = commitSHA {
-                // Get diff for commit
-                let diffs = try await gitService.getCommitDiff(for: sha, in: repository.path)
-                currentDiff = diffs.first { $0.filePath == file.path || $0.oldPath == file.path || $0.newPath == file.path }
+                // Get diff for this specific file directly (avoids order mismatch between git diff-tree and git show)
+                currentDiff = try await gitService.getDiffForCommitFile(file: file.path, commitSHA: sha, in: repository.path)
             } else if staged {
                 currentDiff = try await gitService.getStagedDiff(for: file.path, in: repository.path)
             } else {
