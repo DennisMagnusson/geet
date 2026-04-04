@@ -3,6 +3,7 @@ import SwiftUI
 /// Tab bar for switching between open repositories
 struct TabBarView: View {
     @EnvironmentObject var repositoryManager: RepositoryManager
+    @Binding var showingOpenPanel: Bool
     var viewModels: [RepositoryViewModel] = []
 
     var body: some View {
@@ -18,7 +19,7 @@ struct TabBarView: View {
                 }
 
                 // Add new tab button
-                Button(action: {}) {
+                Button(action: { showingOpenPanel = true }) {
                     Image(systemName: "plus")
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)

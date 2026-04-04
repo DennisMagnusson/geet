@@ -21,7 +21,7 @@ struct MainWindowView: View {
                 EmptyStateView(onOpenRepository: { showingOpenPanel = true })
             } else {
                 // Tab bar
-                TabBarView()
+                TabBarView(showingOpenPanel: $showingOpenPanel)
 
                 Divider()
 
