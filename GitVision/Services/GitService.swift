@@ -97,6 +97,16 @@ actor GitService {
         try await commandRunner.runNoOutput(arguments: ["commit", "--amend", "-m", message], in: repository)
     }
 
+    /// Cherry-pick one or more commits
+    func cherryPick(commits: [String], in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["cherry-pick"] + commits, in: repository)
+    }
+
+    /// Revert one or more commits (uses --no-edit to auto-generate commit message)
+    func revert(commits: [String], in repository: URL) async throws {
+        try await commandRunner.runNoOutput(arguments: ["revert", "--no-edit"] + commits, in: repository)
+    }
+
     // MARK: - Commit Operations
 
     /// Get commit history across all branches

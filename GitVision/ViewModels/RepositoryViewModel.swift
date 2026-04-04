@@ -285,6 +285,26 @@ class RepositoryViewModel: ObservableObject {
         editingCommit = nil
     }
 
+    /// Cherry-pick a commit by SHA
+    func cherryPickCommit(_ sha: String) async {
+        do {
+            try await gitService.cherryPick(commits: [sha], in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Revert a commit by SHA
+    func revertCommit(_ sha: String) async {
+        do {
+            try await gitService.revert(commits: [sha], in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     /// Clear selection
     func clearSelection() {
         selectedCommit = nil

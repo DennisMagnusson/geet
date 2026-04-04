@@ -85,7 +85,9 @@ struct GraphView: View {
                                 pasteboard.clearContents()
                                 pasteboard.setString(commit.sha, forType: .string)
                                 #endif
-                            }
+                            },
+                            onCherryPick: { Task { await viewModel.cherryPickCommit(commit.sha) } },
+                            onRevert: { Task { await viewModel.revertCommit(commit.sha) } }
                         )
                         .frame(height: rowHeight)
                     case .workingTreeInline:
@@ -145,6 +147,8 @@ struct CommitRowView: View {
     let onCheckout: () -> Void
     let onEditMessage: () -> Void
     let onCopySHA: () -> Void
+    let onCherryPick: () -> Void
+    let onRevert: () -> Void
 
     private let nodeRadius: CGFloat = 6
     private let laneWidth: CGFloat = 20
@@ -248,6 +252,13 @@ struct CommitRowView: View {
             Divider()
             Button("Copy SHA") {
                 onCopySHA()
+            }
+            Divider()
+            Button("Cherry-pick this commit") {
+                onCherryPick()
+            }
+            Button("Revert this commit") {
+                onRevert()
             }
         }
     }
