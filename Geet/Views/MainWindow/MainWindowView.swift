@@ -94,25 +94,35 @@ struct RepositoryContentView: View {
     @State private var isLeftPanelCollapsed = false
 
     var body: some View {
-        HStack(spacing: 0) {
-            // Left Panel - Branches and Remotes
-            if !isLeftPanelCollapsed {
-                LeftPanelView(
-                    viewModel: viewModel,
-                    width: $leftPanelWidth
-                )
-                .frame(width: leftPanelWidth)
-
-                ResizableDivider()
-                    .frame(width: 4)
+        VStack(spacing: 0) {
+            // Error banner
+            if let errorMessage = viewModel.errorMessage {
+                ErrorBannerView(message: errorMessage) {
+                    viewModel.clearError()
+                }
+                Divider()
             }
 
-            // Middle Panel - Graph or Diff
-            MiddlePanelView(viewModel: viewModel)
+            HStack(spacing: 0) {
+                // Left Panel - Branches and Remotes
+                if !isLeftPanelCollapsed {
+                    LeftPanelView(
+                        viewModel: viewModel,
+                        width: $leftPanelWidth
+                    )
+                    .frame(width: leftPanelWidth)
 
-            // Right Panel - Files and Commit
-            RightPanelView(viewModel: viewModel)
-                .frame(width: 300)
+                    ResizableDivider()
+                        .frame(width: 4)
+                }
+
+                // Middle Panel - Graph or Diff
+                MiddlePanelView(viewModel: viewModel)
+
+                // Right Panel - Files and Commit
+                RightPanelView(viewModel: viewModel)
+                    .frame(width: 300)
+            }
         }
     }
 }

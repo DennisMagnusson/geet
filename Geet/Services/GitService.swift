@@ -109,7 +109,16 @@ actor GitService {
 
     /// Merge a branch into the current branch
     func merge(branch: String, in repository: URL) async throws {
-        try await commandRunner.runNoOutput(arguments: ["merge", branch], in: repository)
+        do {
+            _ = try await commandRunner.run(arguments: ["merge", branch], in: repository)
+        } catch let error as GitCommandError {
+            if case .exitCode(_, let stderr) = error,
+               stderr.lowercased().contains("conflict") ||
+               stderr.lowercased().contains("automatic merge failed") {
+                throw GitCommandError.exitCode(1, "Merge conflict: \(stderr)")
+            }
+            throw error
+        }
     }
 
     /// Rebase the current branch onto another branch

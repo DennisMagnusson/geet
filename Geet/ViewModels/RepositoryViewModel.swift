@@ -235,20 +235,41 @@ class RepositoryViewModel: ObservableObject {
 
     /// Pop stash
     func popStash() async {
-        await repositoryManager.popStash()
-        await refresh()
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            try await gitService.popStash(in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = "Stash pop failed: \(error.localizedDescription)"
+        }
     }
 
     /// Apply a stash by index (keeps the stash)
     func applyStash(at index: Int) async {
-        await repositoryManager.applyStash(at: index)
-        await refresh()
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            try await gitService.applyStash(index: index, in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = "Stash apply failed: \(error.localizedDescription)"
+        }
     }
 
     /// Drop a stash by index
     func dropStash(at index: Int) async {
-        await repositoryManager.dropStash(at: index)
-        await refresh()
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            try await gitService.dropStash(index: index, in: repository.path)
+            await refresh()
+        } catch {
+            errorMessage = "Stash drop failed: \(error.localizedDescription)"
+        }
     }
 
     /// Checkout a specific commit (detached HEAD)
