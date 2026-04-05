@@ -3,6 +3,7 @@ import SwiftUI
 /// Commit message box and button
 struct CommitBoxView: View {
     @Binding var commitMessage: String
+    @Binding var amendPreviousCommit: Bool
     let onCommit: () -> Void
     let hasStagedFiles: Bool
 
@@ -15,6 +16,10 @@ struct CommitBoxView: View {
                 Text("Commit Message")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(.secondary)
+
+                Toggle("Amend previous commit", isOn: $amendPreviousCommit)
+                    .font(.system(size: 11))
+                    .toggleStyle(.checkbox)
 
                 TextEditor(text: $commitMessage)
                     .font(.system(size: 12))

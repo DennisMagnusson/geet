@@ -258,6 +258,17 @@ class RepositoryManager: ObservableObject {
         }
     }
 
+    /// Amend the most recent commit with a new message (and any staged changes)
+    func amendCommit(message: String) async {
+        guard let repo = activeRepository else { return }
+        do {
+            try await gitService.amendCommit(message: message, in: repo.path)
+            await refreshRepository(repo)
+        } catch {
+            print("Amend error: \(error)")
+        }
+    }
+
     /// Create a new branch and switch to it
     func createBranch(name: String) async {
         guard let repo = activeRepository else { return }

@@ -419,4 +419,14 @@ actor GitService {
         let output = try await commandRunner.run(arguments: ["show", "--format=", "-p", commitSHA, "--", file], in: repository)
         return diffParser.parseDiff(output, filePath: file)
     }
+
+    /// Get raw content of a file at a specific revision (e.g. "HEAD", "HEAD~1")
+    func getFileContent(path: String, at revision: String, in repository: URL) async throws -> String {
+        try await commandRunner.run(arguments: ["show", "\(revision):\(path)"], in: repository)
+    }
+
+    /// Get the staged (index) version of a file
+    func getStagedFileContent(path: String, in repository: URL) async throws -> String {
+        try await commandRunner.run(arguments: ["show", ":\(path)"], in: repository)
+    }
 }

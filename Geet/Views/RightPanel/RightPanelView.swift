@@ -54,11 +54,19 @@ struct RightPanelView: View {
                         // Commit box
                         CommitBoxView(
                             commitMessage: $viewModel.commitMessage,
+                            amendPreviousCommit: $viewModel.amendPreviousCommit,
                             onCommit: {
                                 Task { await viewModel.commit() }
                             },
                             hasStagedFiles: !(viewModel.repository.workingTreeStatus?.stagedFiles.isEmpty ?? true)
                         )
+                        .onChange(of: viewModel.amendPreviousCommit) { _, isAmending in
+                            if isAmending && viewModel.commitMessage.isEmpty {
+                                viewModel.commitMessage = viewModel.repository.commits.first?.shortMessage ?? ""
+                            } else if !isAmending {
+                                viewModel.commitMessage = ""
+                            }
+                        }
                     }
                 }
             }

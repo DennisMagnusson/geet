@@ -57,6 +57,9 @@ class RepositoryViewModel: ObservableObject {
     /// Commit message input
     @Published var commitMessage: String = ""
 
+    /// Amend the most recent commit instead of creating a new one
+    @Published var amendPreviousCommit: Bool = false
+
     /// Loading state
     @Published var isLoading: Bool = false
 
@@ -200,8 +203,13 @@ class RepositoryViewModel: ObservableObject {
             return
         }
 
-        await repositoryManager.commit(message: commitMessage)
+        if amendPreviousCommit {
+            await repositoryManager.amendCommit(message: commitMessage)
+        } else {
+            await repositoryManager.commit(message: commitMessage)
+        }
         commitMessage = ""
+        amendPreviousCommit = false
         await refresh()
     }
 

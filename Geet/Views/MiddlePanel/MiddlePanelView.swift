@@ -56,6 +56,7 @@ struct MiddlePanelView: View {
                     diff: viewModel.currentDiff,
                     file: viewModel.selectedFile,
                     isLoading: viewModel.isLoading,
+                    repositoryPath: viewModel.repository.path,
                     stashEntry: viewModel.selectedStashEntry,
                     stashDiff: viewModel.stashDiff,
                     isLoadingStashDiff: viewModel.isLoadingStashDiff

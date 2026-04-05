@@ -12,13 +12,23 @@ struct DiffView: View {
     let stashDiff: String?
     /// Loading state for stash diff
     let isLoadingStashDiff: Bool
+    /// Path to the repository (needed for loading full file content)
+    let repositoryPath: URL
 
     @State private var viewMode: DiffViewMode = .inline
+    @State private var isFullFileExpanded: Bool = false
+    @State private var expandedOldContent: String = ""
+    @State private var expandedNewContent: String = ""
+    @State private var isLoadingFullFile: Bool = false
+
+    /// Git service for loading full file content
+    private let gitService: GitService = GitService()
 
     init(
         diff: DiffResult?,
         file: FileChange?,
         isLoading: Bool,
+        repositoryPath: URL,
         stashEntry: StashGraphEntry? = nil,
         stashDiff: String? = nil,
         isLoadingStashDiff: Bool = false
@@ -26,6 +36,7 @@ struct DiffView: View {
         self.diff = diff
         self.file = file
         self.isLoading = isLoading
+        self.repositoryPath = repositoryPath
         self.stashEntry = stashEntry
         self.stashDiff = stashDiff
         self.isLoadingStashDiff = isLoadingStashDiff
@@ -36,7 +47,20 @@ struct DiffView: View {
             // View mode toolbar
             if (diff != nil || stashEntry != nil) && !(isLoading || isLoadingStashDiff) {
                 HStack {
+                    // Expand/Collapse button
+                    if let file = file, file.status != .untracked && diff != nil {
+                        Button(action: toggleFullFileView) {
+                            Image(systemName: isFullFileExpanded ? "rectangle.split.2x1" : "arrow.up.left.and.arrow.down.right")
+                                .font(.system(size: 12))
+                                .foregroundColor(.primary)
+                        }
+                        .buttonStyle(.plain)
+                        .help(isFullFileExpanded ? "Collapse to diff" : "Expand to full file")
+                        .padding(.leading, 8)
+                    }
+
                     Spacer()
+
                     Picker("View Mode", selection: $viewMode) {
                         ForEach(DiffViewMode.allCases, id: \.self) { mode in
                             Label(mode.rawValue, systemImage: mode.icon)
@@ -53,7 +77,7 @@ struct DiffView: View {
 
             // Diff content
             Group {
-                if isLoading || isLoadingStashDiff {
+                if isLoadingFullFile || isLoading || isLoadingStashDiff {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let entry = stashEntry {
@@ -71,6 +95,14 @@ struct DiffView: View {
                         if diff.isBinary {
                             // Binary file view
                             BinaryFileView(file: file)
+                        } else if isFullFileExpanded && !expandedOldContent.isEmpty {
+                            // Full file content view
+                            FullFileContentView(
+                                oldContent: expandedOldContent,
+                                newContent: expandedNewContent,
+                                diff: diff,
+                                viewMode: viewMode
+                            )
                         } else {
                             // Diff content based on view mode
                             DiffContentView(diff: diff, viewMode: viewMode)
@@ -84,6 +116,48 @@ struct DiffView: View {
                 }
             }
         }
+    }
+
+    /// Toggle between full file view and diff hunk view
+    private func toggleFullFileView() {
+        if isFullFileExpanded {
+            // Collapse back to diff view
+            isFullFileExpanded = false
+            expandedOldContent = ""
+            expandedNewContent = ""
+        } else {
+            // Expand to full file view
+            Task {
+                await loadFullFileContent()
+            }
+        }
+    }
+
+    /// Load full file content for both old and new versions
+    private func loadFullFileContent() async {
+        guard let file = file else { return }
+        isLoadingFullFile = true
+
+        // Get new content (working tree version)
+        let newURL = repositoryPath.appendingPathComponent(file.path)
+        if let content = try? String(contentsOf: newURL, encoding: .utf8) {
+            expandedNewContent = content
+        } else {
+            expandedNewContent = ""
+        }
+
+        // Get old content (HEAD version for modified/deleted/renamed files)
+        do {
+            // Get HEAD version
+            let oldContent = try await gitService.getFileContent(path: file.path, at: "HEAD", in: repositoryPath)
+            expandedOldContent = oldContent
+        } catch {
+            // File might be new (no old content in HEAD)
+            expandedOldContent = ""
+        }
+
+        isFullFileExpanded = true
+        isLoadingFullFile = false
     }
 }
 
@@ -544,5 +618,269 @@ struct NoDiffView: View {
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - Full File Content View
+
+/// Displays the full file content (not just diff hunks) with old content on the left and new on the right
+struct FullFileContentView: View {
+    let oldContent: String
+    let newContent: String
+    let diff: DiffResult?
+    let viewMode: DiffViewMode
+
+    private var oldLines: [String] {
+        oldContent.components(separatedBy: .newlines)
+    }
+
+    private var newLines: [String] {
+        newContent.components(separatedBy: .newlines)
+    }
+
+    /// Maps old line number → line type (for left side)
+    private var oldLineTypes: [Int: DiffLineType] {
+        diff?.hunks.reduce(into: [:]) { result, hunk in
+            for line in hunk.lines {
+                if let oldNum = line.oldLineNumber {
+                    result[oldNum] = line.type
+                }
+            }
+        } ?? [:]
+    }
+
+    /// Maps new line number → line type (for right side)
+    private var newLineTypes: [Int: DiffLineType] {
+        diff?.hunks.reduce(into: [:]) { result, hunk in
+            for line in hunk.lines {
+                if let newNum = line.newLineNumber {
+                    result[newNum] = line.type
+                }
+            }
+        } ?? [:]
+    }
+
+    var body: some View {
+        switch viewMode {
+        case .inline:
+            FullFileInlineView(
+                oldContent: oldContent,
+                newContent: newContent,
+                diff: diff
+            )
+        case .sideBySide:
+            SideBySideFullFileView(
+                oldLines: oldLines,
+                newLines: newLines,
+                oldLineTypes: oldLineTypes,
+                newLineTypes: newLineTypes
+            )
+        }
+    }
+}
+
+/// Side-by-side full file view with synchronized scrolling
+struct SideBySideFullFileView: View {
+    let oldLines: [String]
+    let newLines: [String]
+    let oldLineTypes: [Int: DiffLineType]
+    let newLineTypes: [Int: DiffLineType]
+
+    /// Number of lines in each side
+    private var lineCount: Int {
+        max(oldLines.count, newLines.count)
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let halfWidth = geometry.size.width / 2
+
+            // Single ScrollView containing both panels — scrolling is naturally synced
+            ScrollView {
+                HStack(alignment: .top, spacing: 0) {
+                    // Left panel - old content
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(oldLines.enumerated()), id: \.offset) { index, line in
+                            FullFileLineView(
+                                lineNumber: index + 1,
+                                content: line,
+                                side: .old,
+                                lineType: oldLineTypes[index + 1] ?? .context
+                            )
+                        }
+                    }
+                    .frame(minWidth: halfWidth, maxWidth: halfWidth)
+
+                    Divider()
+
+                    // Right panel - new content
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(newLines.enumerated()), id: \.offset) { index, line in
+                            FullFileLineView(
+                                lineNumber: index + 1,
+                                content: line,
+                                side: .new,
+                                lineType: newLineTypes[index + 1] ?? .context
+                            )
+                        }
+                    }
+                    .frame(minWidth: halfWidth, maxWidth: halfWidth)
+                }
+            }
+            .padding(.horizontal, 8)
+        }
+    }
+}
+
+/// Inline (unified) view of the full file with diff highlighting
+struct FullFileInlineView: View {
+    let oldContent: String
+    let newContent: String
+    let diff: DiffResult?
+
+    private var newLines: [String] {
+        newContent.components(separatedBy: .newlines)
+    }
+
+    /// Maps new line number → line type
+    private var newLineTypes: [Int: DiffLineType] {
+        diff?.hunks.reduce(into: [:]) { result, hunk in
+            for line in hunk.lines {
+                if let newNum = line.newLineNumber {
+                    result[newNum] = line.type
+                }
+            }
+        } ?? [:]
+    }
+
+    /// Maps new line number → old line number (for display in old number column)
+    private var oldLineNumbers: [Int: Int] {
+        diff?.hunks.reduce(into: [:]) { result, hunk in
+            for line in hunk.lines {
+                if let newNum = line.newLineNumber, let oldNum = line.oldLineNumber {
+                    result[newNum] = oldNum
+                }
+            }
+        } ?? [:]
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(newLines.enumerated()), id: \.offset) { index, line in
+                    let lineNum = index + 1
+                    let type = newLineTypes[lineNum] ?? .context
+                    let oldNum = oldLineNumbers[lineNum]
+
+                    InlineFullFileLineView(
+                        oldLineNumber: oldNum,
+                        newLineNumber: lineNum,
+                        content: line,
+                        lineType: type
+                    )
+                }
+            }
+        }
+    }
+}
+
+/// A single line in the inline full file view
+struct InlineFullFileLineView: View {
+    let oldLineNumber: Int?
+    let newLineNumber: Int
+    let content: String
+    let lineType: DiffLineType
+
+    var body: some View {
+        HStack(spacing: 0) {
+            // Old line number
+            if let oldNum = oldLineNumber {
+                Text("\(oldNum)")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundColor(.secondary)
+                    .frame(width: 40, alignment: .trailing)
+            } else {
+                Text("")
+                    .frame(width: 40)
+            }
+
+            // New line number
+            Text("\(newLineNumber)")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(.secondary)
+                .frame(width: 40, alignment: .trailing)
+
+            // Type indicator
+            Text(lineType.prefix)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(lineColor)
+                .frame(width: 12)
+
+            // Content
+            Text(content)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 1)
+        .background(lineBackgroundColor)
+        .frame(minHeight: 18)
+    }
+
+    private var lineColor: Color {
+        switch lineType {
+        case .addition: return .green
+        case .deletion: return .red
+        case .context, .header: return .secondary
+        }
+    }
+
+    private var lineBackgroundColor: Color {
+        switch lineType {
+        case .addition: return Color.green.opacity(0.15)
+        case .deletion: return Color.red.opacity(0.15)
+        case .context, .header: return Color.clear
+        }
+    }
+}
+
+/// A single line in the full file content view
+struct FullFileLineView: View {
+    let lineNumber: Int
+    let content: String
+    let side: DiffSide
+    let lineType: DiffLineType
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text("\(lineNumber)")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(.secondary)
+                .frame(width: 40, alignment: .trailing)
+
+            Text("")
+                .frame(width: 12)
+
+            Text(content)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundColor(.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 1)
+        .background(lineBackgroundColor)
+        .frame(minHeight: 18)
+    }
+
+    private var lineBackgroundColor: Color {
+        switch lineType {
+        case .addition:
+            return side == .new ? Color.green.opacity(0.15) : Color.clear
+        case .deletion:
+            return side == .old ? Color.red.opacity(0.15) : Color.clear
+        case .context, .header:
+            return Color.clear
+        }
     }
 }

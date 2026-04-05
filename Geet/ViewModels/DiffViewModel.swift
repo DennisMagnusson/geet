@@ -20,6 +20,9 @@ class DiffViewModel: ObservableObject {
     /// Loading state
     @Published var isLoading: Bool = false
 
+    /// Whether the full file content is shown (expanded from diff hunks)
+    @Published var isFullFileExpanded: Bool = false
+
     /// Git service
     private let gitService: GitService
 
@@ -102,6 +105,48 @@ class DiffViewModel: ObservableObject {
     /// Toggle line numbers
     func toggleLineNumbers() {
         showLineNumbers.toggle()
+    }
+
+    /// Expand to show the full file content (not just diff hunks)
+    func expandToFullFile() async {
+        guard let file = selectedFile else { return }
+        isLoading = true
+        defer { isLoading = false }
+
+        do {
+            // Get the new content (working tree version)
+            if file.status != .untracked {
+                let newURL = repositoryPath.appendingPathComponent(file.path)
+                if let content = try? String(contentsOf: newURL, encoding: .utf8) {
+                    selectedFile?.newContent = content
+                }
+            }
+
+            // Get the old content (HEAD version)
+            if file.status == .modified || file.status == .deleted {
+                let oldContent = try await gitService.getFileContent(path: file.path, at: "HEAD", in: repositoryPath)
+                selectedFile?.oldContent = oldContent
+            } else if file.status == .added {
+                // New file has no old content
+                selectedFile?.oldContent = nil
+            } else if file.status == .renamed {
+                // For renamed files, try to get the old content from HEAD
+                let oldContent = try await gitService.getFileContent(path: file.path, at: "HEAD", in: repositoryPath)
+                selectedFile?.oldContent = oldContent
+            }
+
+            isFullFileExpanded = true
+        } catch {
+            print("Error loading full file content: \(error)")
+        }
+    }
+
+    /// Collapse back to the diff hunks view
+    func collapseToDiff() {
+        isFullFileExpanded = false
+        // Clear cached content to free memory
+        selectedFile?.oldContent = nil
+        selectedFile?.newContent = nil
     }
 }
 
